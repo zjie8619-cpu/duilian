@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>标尺校准 · 对练室</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--fg:#e8ecf3;--dim:#8d96a8;
+        --accent:#4f8cff;--ok:#3ecf8e;--warn:#ffb020;--bad:#ff5c5c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:15px;margin:0}
+  .spacer{flex:1}
+  .btn{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+  .btn:hover{border-color:#3c4454}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .wrap{display:grid;grid-template-columns:280px minmax(0,1fr) 300px;gap:0;height:calc(100vh - 53px);height:calc(100dvh - 53px)}
+  @media (max-width:820px){
+    .wrap{grid-template-columns:1fr;height:auto}
+    aside{display:none}
+    textarea{font-size:16px}
+    .tbox{max-height:52vh}
+    header{padding:10px 12px;overflow-x:auto;flex-wrap:nowrap}
+    header h1{font-size:13px}
+    header .btn{padding:6px 9px;font-size:12px;white-space:nowrap;flex:0 0 auto}
+    header .pill{display:none}
+    main{padding:12px}
+  }
+  aside{border-right:1px solid var(--line);overflow-y:auto;padding:12px;background:var(--panel)}
+  aside h2{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+  .sample{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12.5px;border:1px solid transparent;margin-bottom:4px}
+  .sample:hover{background:var(--panel2)}
+  .sample.active{background:#1b2740;border-color:#2f4a80}
+  .sample .row{display:flex;justify-content:space-between;gap:6px;align-items:center}
+  .dot{width:7px;height:7px;border-radius:50%;background:#39404e;flex:0 0 auto}
+  .dot.h{background:var(--warn)} .dot.b{background:var(--ok)}
+  main{padding:16px 20px;overflow-y:auto}
+  .tbox{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;font-size:13px;line-height:1.75;max-height:46vh;overflow-y:auto;margin-bottom:14px}
+  .tbox b{color:#9ec1ff}
+  .scorebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .sc{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);cursor:pointer;font-size:15px;font-weight:600}
+  .sc:hover{border-color:#3c4454}
+  .sc.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pill{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:3px 9px}
+  aside.right{border-left:1px solid var(--line);border-right:none;background:var(--panel)}
+  .kv{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .kv b{font-variant-numeric:tabular-nums}
+  .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+  textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:10px;font:13px/1.6 inherit}
+  .modal{position:fixed;inset:0;background:rgba(6,8,12,.8);display:grid;place-items:center;padding:24px;z-index:50}
+  .sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:800px;width:100%;max-height:88vh;overflow-y:auto;padding:22px}
+  .sheet h2{margin:0 0 6px;font-size:17px}
+  .muted{color:var(--dim);font-size:12.5px}
+  .good{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <h1>标尺校准</h1>
+  <span class="pill" id="keyPill">Key 未配置</span>
+  <div class="spacer"></div>
+  <button class="btn" id="btnImport">导入录音转写</button>
+  <button class="btn" id="btnRun">跑 AI 对比</button>
+  <button class="btn primary" id="btnPush">生成配置</button>
+</header>
+
+<div class="wrap">
+  <aside>
+    <h2>样本（<span id="cnt">0</span>）</h2>
+    <div id="list"></div>
+    <p class="muted" style="margin-top:14px">先人工打分，再跑 AI。两边都打完才能算一致率。</p>
+  </aside>
+
+  <main>
+    <div id="empty" class="muted">还没有样本。点右上「导入录音转写」——把销售老师给的录音转写贴进来，一条一通，用单独一行 <b>---</b> 隔开。</div>
+    <div id="work" style="display:none">
+      <div class="tbox" id="trans"></div>
+      <div class="muted" style="margin-bottom:6px">你给这通电话打几分（1=不合格，3=能上岗，4=好于多数人，5=销冠）</div>
+      <div class="scorebar" id="scbar"></div>
+      <div class="muted" id="aiLine" style="margin-top:10px">AI 还没跑。</div>
+    </div>
+  </main>
+
+  <aside class="right">
+    <h2>对齐结果</h2>
+    <div class="kv"><span>已人工打分</span><b id="k1">0</b></div>
+    <div class="kv"><span>已 AI 打分</span><b id="k2">0</b></div>
+    <div class="kv"><span>±1 分内一致</span><b id="k3">—</b></div>
+    <div class="kv"><span>平均偏差</span><b id="k4">—</b></div>
+    <div style="margin:14px 0 6px" class="muted">建议合格线</div>
+    <div class="big" id="k5">—</div>
+    <div class="muted" id="k5note">需要至少 6 条样本</div>
+    <div style="margin-top:16px" class="muted">怎么读这个数：AI 和你打的分如果差不出 1 分以内、结论也对不上，说明尺子还没校准，先别拿去考核。</div>
+  </aside>
+</div>
+
+<div class="modal" id="impModal" style="display:none">
+  <div class="sheet">
+    <h2>导入录音转写</h2>
+    <p class="muted">一条一通，用单独一行 --- 隔开。每行以「销售：」「家长：」开头最准。也可以选文件（.txt / .md）。</p>
+    <textarea id="impText" rows="12" placeholder="家长：喂，哪位？&#10;销售：您好，我是……&#10;家长：多少钱？&#10;---&#10;家长：喂？&#10;销售：……"></textarea>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+      <input type="file" id="impFile" accept=".txt,.md" style="display:none">
+      <button class="btn" id="impChoose">选文件</button>
+      <button class="btn primary" id="impOk">导入</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s=>document.querySelector(s);
+const SHARED_KEY='';   // 与对练室共用同一把统一 Key
+const LS_KEY='duilian_key_v1', LS_SAMP='biaochi_samples_v1', API='https://api.deepseek.com/chat/completions';
+
+/* 与对练室同一套评分提示词 */
+const DIM_SYS = `你是电销培训裁判。每次只评一个环节，只回答一件事。你只评"动作有没有做到"，不评这个人行不行。
+
+铁律：
+1. "引用"必须从转写里逐字复制销售说过的一段话（20-60 字）。规则层已经告诉你这个环节有没有发生，所以**不许写"未出现"**；只有确实找不到任何对应原话时，引用才写"无对应原话"并给 1 分。
+2. 分数 1-5，锚点必须统一：1=完全没做；2=做了形式但没做到位；3=公司里一个普通能上岗的新人水准；4=明显好于多数人；5=销冠水准且自然。
+3. 看实际效果，不看有没有说出标准句式。意思到了就给分。
+4. 点评不超过 25 字。
+5. 先判断"相关"：这个环节在本次通话里到底有没有可评内容；没有就 相关=false、分填 null。
+
+输出严格 JSON：{"相关":true,"分":3,"引用":"逐字原话","评":"≤25字"}`;
+
+const DIM_Q = [
+  {key:'开场', q:'只评开场（前 15 秒）：是否说清"我是谁 + 为什么打 + 占用多久 + 一个让对方不挂的理由"。'},
+  {key:'诊断', q:'只评诊断：是否问全 孩子年级 / 现在最卡的环节 / 之前为学习投入过什么。家长主动说的不算销售问到。'},
+  {key:'反馈', q:'只评反馈：有没有用家长的话复述一遍，并给出一个判断（只给判断、不给方案）。'},
+  {key:'方案', q:'只评方案：是否只讲与卡点对应的一个点，并说明"什么人不需要"。'},
+  {key:'异议', q:'只评异议处理：家长提出异议后，是否做到 承认→澄清→给证据→降级承诺，且没有承诺效果。'},
+  {key:'收口', q:'只评收口：是否拿到具体时间（最好二选一），并说明退出成本。'},
+  {key:'共情倾听', q:'只评"先听后说"：有没有接住家长真实情绪、有没有打断、有没有自顾自讲产品。'},
+];
+
+let S = {samples: [], cur: null, key: ''};
+
+function load(){
+  S.key = SHARED_KEY || localStorage.getItem(LS_KEY) || '';
+  $('#keyPill').textContent = SHARED_KEY? '已就绪（统一 Key）' : (S.key? 'Key 已配置':'Key 未配置（点我填）');
+  try{ S.samples = JSON.parse(localStorage.getItem(LS_SAMP)||'[]'); }catch(e){ S.samples=[]; }
+  if(S.samples.length) S.cur = 0;
+  render();
+}
+function save(){ localStorage.setItem(LS_SAMP, JSON.stringify(S.samples)); }
+function esc(t){ return String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function render(){
+  $('#cnt').textContent = S.samples.length;
+  $('#list').innerHTML = S.samples.map((s,i)=>`
+    <div class="sample ${i===S.cur?'active':''}" data-i="${i}">
+      <div class="row"><span>第 ${i+1} 通</span>
+        <span class="dot ${s.human? (s.ai!=null?'b':'h') : ''}"></span></div>
+      <div class="muted" style="font-size:11px">人工 ${s.human??'—'} · AI ${s.ai!=null? s.ai.toFixed(1):'—'}</div>
+    </div>`).join('');
+  document.querySelectorAll('.sample').forEach(el=>el.onclick=()=>{ S.cur=Number(el.dataset.i); render(); });
+
+  const s = S.samples[S.cur];
+  if(!s){ $('#work').style.display='none'; $('#empty').style.display='block'; }
+  else{
+    $('#empty').style.display='none'; $('#work').style.display='block';
+    $('#trans').innerHTML = esc(s.text).replace(/^(销售：|家长：)/gm, m=>'<b>'+m+'</b>');
+    $('#scbar').innerHTML = [1,2,3,4,5].map(n=>`<button class="sc ${s.human===n?'on':''}" data-n="${n}">${n}</button>`).join('');
+    document.querySelectorAll('.sc').forEach(b=>b.onclick=()=>{ s.human=Number(b.dataset.n); save(); render(); });
+    $('#aiLine').innerHTML = s.ai!=null
+      ? `AI 给分：<b>${s.ai.toFixed(1)}</b>　${s.aiDetail? '<span class="muted">'+s.aiDetail+'</span>':''}`
+      : 'AI 还没跑。';
+  }
+  stats();
+}
+
+function stats(){
+  const done = S.samples.filter(s=>s.human && s.ai!=null);
+  $('#k1').textContent = S.samples.filter(s=>s.human).length;
+  $('#k2').textContent = S.samples.filter(s=>s.ai!=null).length;
+  if(done.length){
+    const within = done.filter(s=>Math.abs(s.human - s.ai) <= 1).length;
+    const bias = done.reduce((a,s)=>a+(s.ai-s.human),0)/done.length;
+    $('#k3').textContent = Math.round(within/done.length*100)+'%';
+    $('#k4').textContent = (bias>=0?'+':'')+bias.toFixed(2);
+    const good = done.filter(s=>s.human>=4).map(s=>s.ai);
+    const bad  = done.filter(s=>s.human<=2).map(s=>s.ai);
+    if(done.length>=6 && good.length){
+      const pass = Math.max(0, Math.min(...good) - 0.2);
+      const watch = bad.length ? (Math.max(...bad) + 0.2) : (pass - 1);
+      $('#k5').textContent = pass.toFixed(1);
+      $('#k5note').innerHTML = `观察线建议 ${Math.max(0,watch).toFixed(1)}（AI 和人工差 ${bias.toFixed(2)} 分，${bias<-0.3?'AI 偏严':bias>0.3?'AI 偏松':'基本对齐'}）`;
+    } else if(done.length<6){
+      $('#k5note').textContent = `还需要 ${6-done.length} 条样本才能给建议`;
+    } else {
+      $('#k5note').textContent = '还没有你判"好"的样本（4 分以上），定不了合格线';
+    }
+  } else {
+    ['#k3','#k4','#k5'].forEach(k=>$(k).textContent='—');
+  }
+}
+
+/* ---- AI 打分：与对练室同算法（7 维，不计未涉及，红线一票否决） ---- */
+async function llm(msgs, temp=0.2, mt=240){
+  const r = await fetch(API, {method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
+    body: JSON.stringify({model:'deepseek-chat', messages:msgs, temperature:temp, max_tokens:mt,
+      response_format:{type:'json_object'}})});
+  if(!r.ok) throw new Error('接口 '+r.status);
+  return (await r.json()).choices[0].message.content;
+}
+function parseJ(t){ try{ return JSON.parse(t); }catch(e){
+  const a=t.indexOf('{'), b=t.lastIndexOf('}'); return JSON.parse(t.slice(a,b+1)); } }
+
+async function scoreOne(text){
+  const out = await Promise.all(DIM_Q.map(async d=>{
+    try{
+      const o = parseJ(await llm([{role:'system',content:DIM_SYS},
+        {role:'user',content:'【完整转写】\n'+text+'\n\n【本次只评】'+d.q+'\n\n只输出这一个环节的 JSON。'}]));
+      const rel = o['相关']!==false;
+      return {段:d.key, 分: rel ? Math.max(1,Math.min(5,Number(o['分'])||1)) : null};
+    }catch(e){ return {段:d.key, 分:null}; }
+  }));
+  const v = out.map(x=>x.分).filter(n=>n!=null);
+  const avg = v.length? v.reduce((a,b)=>a+b,0)/v.length : null;
+  return {avg, detail: out.map(x=>x.段+(x.分??'未涉及')).join(' / ')};
+}
+
+$('#btnRun').onclick = async ()=>{
+  if(!S.key){ alert('先配 Key：点右上「Key 未配置」'); return; }
+  const todo = S.samples.filter(s=>s.ai==null);
+  if(!todo.length){ alert('都跑过了'); return; }
+  for(const s of todo){
+    $('#aiLine').textContent = 'AI 打分中…';
+    try{
+      const r = await scoreOne(s.text);
+      s.ai = r.avg; s.aiDetail = r.detail; save(); render();
+    }catch(e){ s.aiDetail = '失败：'+e.message; save(); render(); }
+  }
+  render();
+};
+
+$('#btnImport').onclick = ()=>$('#impModal').style.display='grid';
+$('#impChoose').onclick = ()=>$('#impFile').click();
+$('#impFile').onchange = e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=()=>{ $('#impText').value=r.result; }; r.readAsText(f,'utf-8');
+};
+$('#impOk').onclick = ()=>{
+  const raw = $('#impText').value.trim();
+  if(!raw){ alert('没内容'); return; }
+  const parts = raw.split(/\n\s*---+\s*\n/).map(t=>t.trim()).filter(Boolean);
+  parts.forEach(t=>S.samples.push({text:t, human:null, ai:null}));
+  save(); S.cur = S.samples.length - parts.length; $('#impModal').style.display='none'; render();
+};
+
+$('#btnPush').onclick = ()=>{
+  const pass = $('#k5').textContent;
+  if(pass==='—'){ alert('样本还不够，先打够 6 条'); return; }
+  const cfg = {pass: Number(pass), watch: Math.max(0, Number(pass)-1)};
+  navigator.clipboard.writeText(JSON.stringify(cfg,null,2));
+  alert('已复制到剪贴板，粘到对练室「配置 → 合格线」里。\n\n如果以后要写在这页里，直接改对练室的 pass/watch 两个数就行。');
+};
+
+$('#keyPill').onclick = ()=>{
+  const k = prompt('粘贴 DeepSeek API Key（只存本机）', S.key);
+  if(k!==null){ localStorage.setItem(LS_KEY, k.trim()); load(); }
+};
+
+load();
+</script>
+</body>
+</html>
