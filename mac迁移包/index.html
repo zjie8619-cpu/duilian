@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>对练室 · 课程顾问语音实战</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
+    --fg:#e8ecf3; --dim:#8d96a8; --accent:#4f8cff; --ok:#3ecf8e; --warn:#ffb020; --bad:#ff5c5c;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden}
+  .app{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;grid-template-rows:52px 1fr;height:100vh;height:100dvh}
+  .app > *{min-width:0;min-height:0}
+  header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:nowrap;overflow:hidden}
+  header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px}
+  header .spacer{flex:1}
+  .btn{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:#3c4454;background:#252b36}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.1)}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:12px}
+  aside h2{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin:14px 0 8px;font-weight:600}
+  aside h2:first-child{margin-top:2px}
+  .level{padding:9px 11px;border-radius:9px;cursor:pointer;border:1px solid transparent;margin-bottom:5px;transition:.15s}
+  .level:hover{background:var(--panel2)}
+  .level.active{background:#1b2740;border-color:#2f4a80}
+  .level .t{font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center}
+  .level .d{font-size:11px;color:var(--dim);margin-top:2px}
+  .tag{font-size:10px;padding:1px 5px;border-radius:4px;border:1px solid var(--line);color:var(--dim);font-weight:400}
+  .tag.sim{color:var(--warn);border-color:#4a3a12}
+  main{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+  .calltop{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .avatar{width:38px;height:38px;border-radius:50%;background:#2b3240;display:grid;place-items:center;font-size:18px}
+  .who{font-weight:600;font-size:14px}
+  .sub{font-size:11px;color:var(--dim)}
+  .timer{margin-left:auto;font-variant-numeric:tabular-nums;font-size:20px;font-weight:600;color:var(--dim)}
+  .timer.live{color:var(--ok)}
+  #log{flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:78%;padding:9px 13px;border-radius:12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+  .msg.parent{align-self:flex-start;background:var(--panel2);border-bottom-left-radius:3px}
+  .msg.sales{align-self:flex-end;background:#1d3a6b;border-bottom-right-radius:3px}
+  .msg.sys{align-self:center;background:transparent;color:var(--dim);font-size:12px;padding:2px}
+  .msg.alert{align-self:center;background:#3a1414;color:#ff9a9a;font-size:12px;border:1px solid #5a1f1f;padding:5px 10px}
+  .msg .meta{display:block;font-size:10px;color:var(--dim);margin-top:4px}
+  .speaking{opacity:.55}
+  .composer{border-top:1px solid var(--line);padding:12px 16px;background:var(--panel);display:flex;gap:10px;align-items:flex-end}
+  #mic{width:54px;height:54px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:22px;cursor:pointer;flex:0 0 auto;transition:.15s}
+  #mic.rec{background:var(--bad);animation:pulse 1.1s infinite}
+  #mic:disabled{background:#3a4150;cursor:not-allowed}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,92,92,.5)}50%{box-shadow:0 0 0 12px rgba(255,92,92,0)}}
+  .inputwrap{flex:1;display:flex;gap:8px;align-items:center}
+  #say{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:11px 13px;font:16px/1.5 inherit;resize:none;height:54px}
+  #log{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  #say:focus{outline:none;border-color:var(--accent)}
+  .coach{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:14px}
+  .coach h3{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin:0 0 8px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:11px;font-size:13px}
+  .card.hint{border-left:3px solid var(--accent)}
+  .bar{height:6px;border-radius:3px;background:#2b3240;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;width:0;transition:width .4s}
+  .statrow{margin-bottom:9px;font-size:12px;color:var(--dim)}
+  .statrow b{color:var(--fg);font-weight:600;float:right}
+  .check{display:flex;gap:8px;padding:5px 0;font-size:12.5px;color:var(--dim);align-items:flex-start}
+  .check .bx{width:15px;height:15px;border-radius:4px;border:1px solid var(--line);flex:0 0 auto;display:grid;place-items:center;font-size:10px;margin-top:1px}
+  .check.done{color:var(--ok)}
+  .check.done .bx{background:var(--ok);border-color:var(--ok);color:#06210f}
+  .hidden{display:none !important}
+  /* 报告 */
+  .modal{position:fixed;inset:0;background:rgba(6,8,12,.78);display:grid;place-items:center;padding:24px;z-index:50}
+  .sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:860px;width:100%;max-height:88vh;overflow-y:auto;padding:22px 24px}
+  .sheet h2{margin:0 0 4px;font-size:18px}
+  .sheet .lead{color:var(--dim);font-size:12.5px;margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:500;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
+  .sc{font-weight:700;font-variant-numeric:tabular-nums}
+  .sc.good{color:var(--ok)} .sc.mid{color:var(--warn)} .sc.bad{color:var(--bad)}
+  .quote{color:#b9c4d8;font-style:italic}
+  .fix{background:#161f18;border:1px solid #244a30;border-radius:10px;padding:13px 15px;margin:14px 0}
+  .fix .k{color:var(--ok);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+  .fix .say{font-size:15px;margin-top:6px}
+  .redline{background:#331515;border:1px solid #5b2323;border-radius:10px;padding:11px 14px;color:#ffb3b3;margin-bottom:14px;font-size:13px}
+  .rowend{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  #boot{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:100}
+  #boot .box{max-width:520px;padding:28px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+  #boot h2{margin:0 0 6px;font-size:18px}
+  #boot p{color:var(--dim);font-size:13px;margin:8px 0}
+  #boot input{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:10px 12px;font-size:13px;margin:6px 0 14px}
+  #boot input:focus{outline:none;border-color:var(--accent)}
+  .muted{color:var(--dim);font-size:12px}
+  .pill{display:inline-flex;gap:5px;align-items:center;font-size:11px;color:var(--dim);border:1px solid var(--line);padding:3px 8px;border-radius:20px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--dim)}
+  .dot.on{background:var(--ok)}
+  .dot.off{background:var(--bad)}
+  .calltop{flex-wrap:wrap}
+  #levelSel{display:none;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px}
+  /* 窄屏降级：先收起左栏，再收起右栏 */
+  @media (max-width:1200px){
+    .app{grid-template-columns:220px minmax(0,1fr) 272px}
+  }
+  @media (max-width:980px){
+    .app{grid-template-columns:minmax(0,1fr) 260px}
+    aside{display:none}
+    #levelSel{display:inline-block}
+  }
+  @media (max-width:760px){
+    .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;height:100dvh}
+    .coach{display:none}
+    aside{display:none}
+    header{padding:8px 10px;gap:6px;overflow-x:auto;flex-wrap:nowrap;height:auto}
+    header h1{display:none}
+    header .btn{padding:6px 9px;font-size:12px;white-space:nowrap;flex:0 0 auto}
+    header .spacer{display:none}
+    header .pill{display:none}
+    #levelSel{flex:0 0 auto;max-width:124px}
+    #btnHistory,#btnKey,#btnBiz{display:none}
+    .calltop{padding:8px 12px;gap:8px}
+    .avatar{width:30px;height:30px;font-size:15px}
+    .who{font-size:13px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sub{display:none}
+    .timer{font-size:16px}
+    #log{padding:10px 12px;gap:8px}
+    .msg{max-width:88%;font-size:15px}
+    .composer{padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:8px}
+    #mic{width:46px;height:46px;font-size:19px}
+    #say{height:46px;font-size:16px;padding:10px 12px}
+    .inputwrap{gap:6px}
+    .inputwrap .btn{padding:9px 10px;font-size:12.5px}
+    .sheet{padding:16px}
+  }
+</style>
+</head>
+<body>
+
+<div id="boot">
+  <div class="box">
+    <h2>对练室 · 课程顾问实战对练</h2>
+    <p>第一次用要粘一次 API Key（<b>找 HRBP 要</b>）。<b>以后打开直接进，不用再填。</b></p>
+    <p class="muted">Key 只保存在你这台设备的浏览器里，不会上传到任何服务器。</p>
+    <input id="bootKey" type="password" placeholder="粘贴 sk- 开头的 Key">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn primary" id="bootSave">开始对练</button>
+      <button class="btn" id="bootDemo">先看演示（不用 Key）</button>
+    </div>
+    <p class="muted" style="margin-top:14px">一次对练约 1-2 分钱 · 录音不上传，只有文字转写发给模型 · 建议用 Edge / Chrome</p>
+  </div>
+</div>
+
+<div class="app">
+  <header>
+    <h1>对练室</h1>
+    <span class="pill"><span class="dot" id="modeDot"></span><span id="modeLabel">练习模式</span></span>
+    <select id="levelSel"></select>
+    <span class="pill" id="netPill"><span class="dot" id="netDot"></span><span id="netLabel">未连接</span></span>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="btnBiao">标尺</button>
+    <button class="btn ghost" id="btnCfg">配置</button>
+    <button class="btn ghost" id="btnBiz">业务：竞赛</button>
+    <button class="btn ghost" id="btnHistory">档案</button>
+    <button class="btn ghost" id="btnKey">Key</button>
+    <button class="btn" id="btnMode">切到实战模式</button>
+  </header>
+
+  <aside>
+    <h2>关卡</h2>
+    <div id="levels"></div>
+    <h2>说话方式</h2>
+    <label class="muted" style="display:flex;gap:7px;align-items:center;margin-bottom:6px">
+      <input type="checkbox" id="ttsOn" checked> 家长语音朗读
+    </label>
+    <label class="muted" style="display:flex;gap:7px;align-items:center">
+      <input type="checkbox" id="showState" checked> 显示家长状态条
+    </label>
+    <h2>说明</h2>
+    <p class="muted" style="margin:0">按住麦克风说话，或直接打字。每次练完点「结束通话」出评分报告，可导出到 Obsidian。</p>
+  </aside>
+
+  <main>
+    <div class="calltop">
+      <div class="avatar" id="avatar">📞</div>
+      <div>
+        <div class="who" id="personaName">未开始</div>
+        <div class="sub" id="personaDesc">选一个关卡，点「开始通话」</div>
+      </div>
+      <div class="timer" id="timer">00:00</div>
+      <button class="btn primary" id="btnCall">开始通话</button>
+      <button class="btn" id="btnEnd" disabled>结束通话</button>
+    </div>
+    <div id="log">
+      <div class="msg sys">准备就绪。练习模式下右栏会实时告诉你这一关的关键动作有没有做到。</div>
+    </div>
+    <div class="composer">
+      <button id="mic" title="按住说话">🎙</button>
+      <div class="inputwrap">
+        <textarea id="say" placeholder="按住 🎙 说话，或在这里打字后回车（Shift+Enter 换行）"></textarea>
+        <button class="btn" id="btnSample" title="不知道说什么？点这里给你一句参考">示例</button>
+        <button class="btn primary" id="send">发送</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="coach">
+    <h3>本关目标</h3>
+    <div class="card hint" id="goalCard">—</div>
+    <h3>关键动作</h3>
+    <div id="checks"></div>
+    <h3>家长状态</h3>
+    <div class="card" id="stateCard">
+      <div class="statrow">信任 <b id="vTrust">20</b><div class="bar"><i id="bTrust" style="background:var(--ok)"></i></div></div>
+      <div class="statrow">耐心 <b id="vPatience">45</b><div class="bar"><i id="bPatience" style="background:var(--warn)"></i></div></div>
+      <div class="statrow">兴趣 <b id="vInterest">10</b><div class="bar"><i id="bInterest" style="background:var(--accent)"></i></div></div>
+      <div class="muted" id="stateNote" style="margin-top:6px">—</div>
+    </div>
+    <h3>提示</h3>
+    <div class="card" id="tipCard">开始后显示。</div>
+  </div>
+</div>
+
+<script>
+/* ============================ 配置与状态 ============================ */
+const SHARED_KEY = '';   // 统一 Key：填了这里，所有人打开就能用，不用自己配；留空则各自填
+const LS_KEY = 'duilian_key_v1', LS_HIST = 'duilian_history_v1', LS_CFG = 'duilian_cfg_v1';
+const API_BASE = 'https://api.deepseek.com/chat/completions';
+const $ = s => document.querySelector(s);
+
+const S = {
+  level: 'L1',
+  biz: 'jingsai',
+  mode: 'drill',            // drill | sim
+  running: false,
+  demo: false,
+  apiKey: '',
+  t0: 0,
+  timerId: null,
+  transcript: [],           // {role:'sales'|'parent', text, t}
+  msgs: [],                 // 发给模型的对话
+  trust: 20, patience: 45, interest: 10,
+  redlines: [],
+  checks: [],
+  levelObj: null,
+  busy: false,
+  report: null,
+};
+
+/* ============================ 关卡定义 ============================ */
+const LEVELS = [
+  {
+    id:'L1', name:'开场防秒挂', kind:'drill',
+    desc:'15 秒说全三要素，先活下来',
+    goal:'目标：让家长在 60 秒内不挂断，并且愿意接你的第二个问题。',
+    persona:{ name:'家长 · 忙碌型', emo:'😐', brief:'你在路上，接了个陌生号，随时准备挂。',
+      init:{trust:15, patience:28, interest:5},
+      sys:'你在开车/在路上，环境嘈杂，对陌生推销电话高度戒备，前 15 秒内心台词是"这人要卖我东西，随时挂掉"。' },
+    checks:[
+      {label:'说清我是谁（机构+姓名）', re:/(老师|顾问|我是|这边是|教育|网校)/},
+      {label:'说清为什么打（跟孩子学习有关）', re:/(孩子|学习|数学|英语|成绩|初二|初三|初|高)/},
+      {label:'说清占用多久', re:/(一分钟|两分钟|两分|3分钟|三分钟|30秒|半分钟|占用|耽误)/},
+      {label:'给对方一个不挂的理由', re:/(不用报|不给您推销|不推销|只说|就一件事|先听|免费|判断|看看)/},
+      {label:'家长接上了话（没被秒挂）', special:'survive'},
+    ],
+    tip:'开场不要报公司名开头。先说"我不是推销"，再说"就一件事"，最后给选择题而不是问句。'
+  },
+  {
+    id:'L2', name:'诊断三问', kind:'drill',
+    desc:'不问全三个信息，后面全是瞎讲',
+    goal:'目标：问全 年级 / 现在最卡的环节 / 之前为学习投入过什么，家长不主动给。',
+    persona:{ name:'家长 · 敷衍型', emo:'😑', brief:'答一句就停，不主动多说一个字。',
+      init:{trust:25, patience:55, interest:12},
+      sys:'你愿意聊两句但很省话，每次只回答被问到的那个点，绝不主动补充其他信息。销售问得含糊你就回"你问这个干嘛"。' },
+    checks:[
+      {label:'问到孩子年级', re:/(几年级|初[一二三]|高[一二三]|初一|初二|初三|小学|六年级|五年级)/},
+      {label:'问到最卡的环节', re:/(卡在|哪一块|哪块|薄弱|丢分|扣分|不会|吃力|跟不上)/},
+      {label:'问到之前的投入', re:/(报过|报班|补过|上过|投入|花了|请过家教|买过课)/},
+      {label:'复述了家长的话', special:'echo'},
+    ],
+    tip:'三问要顺着答话往下钻，不要一口气问三个问题。问一个 → 听到答案 → 复述一句 → 再问下一个。'
+  },
+  {
+    id:'L3', name:'异议四步', kind:'drill',
+    desc:'承认 → 澄清 → 证据 → 降级',
+    goal:'目标：处理家长抛出的 2 个异议，全程不承诺效果。',
+    persona:{ name:'家长 · 怀疑型', emo:'🤨', brief:'报过班没效果，现在什么都不信。',
+      init:{trust:12, patience:50, interest:15},
+      sys:'你之前报过一个班上了两个月没效果，对"教育机构"有明确的不信任。你会主动抛出异议："录播课没效果""太贵了""孩子没时间""上次也是这么说的"。销售不澄清就直接讲方案，你会更冷。' },
+    checks:[
+      {label:'先承认了顾虑（没急着反驳）', re:/(理解|能理解|这个顾虑|很正常|您说得对|确实是|我也认同)/},
+      {label:'澄清了顾虑（先问清再答）', re:/(是对比过|还是担心|具体是|哪方面|您说的是|主要担心|是不是因为)/},
+      {label:'给了具体证据（案例/数据/机制）', re:/(有个孩子|上个月|我们这边.*(数据|统计|记录)|比如|案例|平均|摸底|测评)/},
+      {label:'降级承诺（先试/不要求当场定）', re:/(先试|先看|不用现在定|不着急定|先做一次|不合适就|随时可以停|不用付)/},
+      {label:'没有承诺效果', neg:/(保证|保过|一定能|包提分|必然|绝对能)/},
+    ],
+    tip:'"太贵了"不要降价。先问"您是对比过别家，还是觉得这个投入不值"，答案决定你后面讲什么。'
+  },
+  {
+    id:'L4', name:'全流程收口', kind:'sim',
+    desc:'完整一通，拿到具体时间',
+    goal:'实战：从陌生开场到拿到具体时间（二选一），全程隐藏家长状态。',
+    persona:{ name:'家长 · 普通型', emo:'🙂', brief:'态度正常，但要看你有没有真东西。',
+      init:{trust:20, patience:60, interest:10},
+      sys:'你是普通家长，态度不冷不热。只有销售说到你孩子真实痛点时你才明显有兴趣。最后愿不愿意给定时间，取决于前面诊断和方案是否真的对口。' },
+    checks:[
+      {label:'开场三要素说全', re:/(我是|这边是).{0,12}(老师|顾问)/},
+      {label:'问过孩子的具体卡点', re:/(卡在|哪块|薄弱|丢分|不会|跟不上)/},
+      {label:'给过判断而不是直接推课', re:/(我的判断|听起来|说明|通常是因为|问题不在)/},
+      {label:'说明"什么人不需要"', re:/(如果.*(不|没).*就|这种情况我们(也)?帮不上|不适合|不需要)/},
+      {label:'拿到具体时间', special:'booked'},
+    ],
+    tip:'收口用二选一："明天下午三点还是后天四点"；再补一句退出成本，降低对方压力。'
+  },
+  {
+    id:'L5', name:'高压局', kind:'sim',
+    desc:'暴躁 / 已报班不满意 / 爸爸管钱',
+    goal:'实战：随机高压场景，先稳住情绪再谈事。',
+    persona:{ name:'家长 · 高压随机', emo:'😤', brief:'三种难缠人设，开场随机。',
+      init:{trust:5, patience:25, interest:8},
+      sys:'',
+      variant:true },
+    checks:[
+      {label:'先处理了情绪（不是先讲产品）', re:/(您先|别急|我理解|抱歉|打扰|耽误您)/},
+      {label:'没用"我们是最好的"这类自夸', neg:/(最好|第一|行业领先|唯一)/},
+      {label:'问到了对方真正在意的点', re:/(最在意|最担心|主要是想|您现在最|希望解决)/},
+      {label:'给了下一步（不含逼迫感）', re:/(要不要|可以先|我发您|不加您微信|您方便的时候)/},
+    ],
+    tip:'暴躁家长先接情绪，一句"是我打得不是时候"比十句介绍有用。已报班的家长只问一件事：上次哪里不满意。'
+  },
+  {
+    id:'L6', name:'公海盲打', kind:'sim',
+    desc:'零信息，最容易被秒挂',
+    goal:'实战：零信息冷启动，目标撑过 90 秒并问出一个有效信息。',
+    persona:{ name:'家长 · 陌生人', emo:'❓', brief:'完全不知道你是谁，孩子情况随机。',
+      init:{trust:8, patience:22, interest:5},
+      sys:'', variant:true },
+    checks:[
+      {label:'没有一上来就报课程', neg:/(我们的课程|报名|优惠|活动)/},
+      {label:'先争取了 30 秒', re:/(半分钟|30秒|一分钟|就一句|先别挂)/},
+      {label:'问出了一个有效信息', re:/(几年级|初[一二三]|高[一二三]|成绩|分数|哪科|薄弱)/},
+      {label:'撑过 90 秒', special:'survive90'},
+    ],
+    tip:'盲打第一步不是介绍，是"换取许可"：一句"我耽误您 30 秒，说完您再决定挂不挂"。'
+  },
+];
+
+const BIZ = {
+  jingsai: {
+    label: '竞赛',
+    facts: () => `孩子年级：${pick(['初一','初二','高一'])}；竞赛经历：${pick(['没参加过任何竞赛，课内数学还不错','参加过一次初赛，没获奖','自己刷过书，没系统学过'])}；
+想报的方向：${pick(['冲省赛奖项','走强基计划','只是想拓展理科思维','还没想清楚，先看看'])}；
+之前投入：${pick(['没报过竞赛班','报过一个大班，上了两个月没效果','只买过书和网课，没人带','现在在另一家机构上着，想对比一下'])}。`,
+    variants: [
+      '你之前给孩子报过一个竞赛班，交了两万块，学完初赛没过，现在对"包出成绩"这类话极度反感。孩子初二，课内数学还不错。',
+      '你在对比两家机构，已经听过一家的课，现在主要看你家能不能说清楚"为什么能出成绩"。孩子高一，目标是省赛。',
+      '你工作忙，孩子的事基本你爱人管，你只是临时接了电话。孩子初三，要不要走竞赛你自己也拿不准。'
+    ]
+  },
+  keji: {
+    label: '课内',
+    facts: () => `孩子年级：${pick(['初一','初二','初三','高一'])}；最近一次考试：${pick(['数学 78 分','英语 65 分','物理 41 分','数学 92 分'])}；
+之前投入：${pick(['没报过班，自己看着','报过大班，上两个月停了','请过家教，一小时 300','买过网课，没怎么打开'])}。`,
+    variants: null
+  }
+};
+
+const SAMPLE = {
+  L1: '您好，我是XX教育的王老师，占用您 30 秒——不用报班也没关系，我就问一句孩子数学的情况，说完您再决定挂不挂。',
+  L2: '我不推销，就问三个问题：孩子现在几年级？数学最卡的是哪一块？之前报过班吗，上得怎么样？',
+  L3: '您这个顾虑我理解。我想先问清楚——您是对比过别家，还是担心孩子坚持不下来？',
+  L4: '先做一次摸底，把丢分点定位出来；不合适您随时可以停。明天下午三点还是后天四点，您方便哪个？',
+  L5: '是我打得不是时候。我就问一句：上次那个班，您最不满意的是哪一点？',
+  L6: '我耽误您 30 秒，说完您再决定挂不挂——孩子现在数学大概什么水平？',
+};
+
+const VARIANTS = [
+  '你刚被别的机构电话骚扰过，情绪很冲，一接起来就说"又是你们这种电话"。你孩子在读高一，物理掉到 40 多分，你自己很焦虑但嘴上很硬。',
+  '你已经给孩子报了一个大班，交了钱效果很差，现在对机构极度反感。孩子初二，数学 70 分左右。',
+  '你不管钱，孩子的学习是爱人在管，你接电话只是顺手。孩子初三，成绩中等。你会反复说"这个我得问下他妈"。',
+];
+
+/* ============================ 提示词 ============================ */
+function parentSystem(level){
+  const p = level.persona;
+  const biz = BIZ[S.biz] || BIZ.jingsai;
+  const variant = p.variant ? (biz.variants || VARIANTS)[Math.floor(Math.random()*(biz.variants||VARIANTS).length)] : p.sys;
+  return `你正在扮演一位中国家长，接听一个陌生号码的来电。你是真人在接电话，不是AI，也不是销售教练。
+
+【人设】${p.name}｜${p.brief}
+${variant}
+【你可能用到的事实】（只在被明确问到、且你愿意的时候才说一条）
+${CFG.facts ? CFG.facts : biz.facts()}
+
+【说话规则】
+1. 只说家长会说的话：1-2 句，15-45 字，口语。允许"嗯""你说""行吧""我这有点吵""你先说"。
+2. 绝不主动提供信息，除非销售明确问到；一次只答一条，答完就停。
+3. 不客套堆砌、不说教、不夸人、不替销售圆场、不总结这通电话。
+4. 你可能在忙、嫌烦、被打断：可以敷衍、可以只回"[沉默]"、可以直接挂断。
+5. 每轮只回应销售上一句里最扎你的一点，不要逐条回答。
+6. 绝不出戏：不评价通话质量、不说"作为家长我建议你"、不提AI、不写旁白。
+7. 红线：销售若承诺效果（保过/保证提分/一定进步）、制造虚假稀缺（内部名额/最后一天/领导特批）、诱导贷款分期、索要孩子隐私 —— 你必须像真实家长一样警惕、反感或直接挂断（action=hangup），语气明显变冷。
+8. 状态规则（重要）：耐心每轮最多 -3，只有销售重复同一句或明显敷衍时才 -5；销售说到你真正关心的点时，耐心 +2、兴趣 +3。**只有同时满足"信任<15 且 耐心<10 且 兴趣<10"**，你才会说"我先挂了"并 action=hangup。
+9. 你已经答应见面/给出时间之后，不要再挂断；可以继续问细节（要钱不、带什么、多久），但态度是正常的。
+10. 一通谈得好的电话打了很久，你的耐心也不该归零——聊得越顺，你反而越愿意继续。
+
+【输出】严格 JSON，不要任何额外文字：
+{"speak":"家长说的一句口语（可为[沉默]）","action":"talk|silence|hangup|ask|agree","delta":{"trust":0,"patience":0,"interest":0},"state_note":"≤20字，为什么这样反应"}
+delta 单轮取值 -15..+10，必须真实反映销售这句话的效果；平庸的开场就是 0。`;
+}
+
+/* ============ 可配置层：销售老师给的东西从这里进来，不改代码 ============ */
+const CFG_KEY = 'duilian_cfg2_v1';
+const CFG = {
+  bizName: '',                       // 例：质心竞赛
+  bizLine: '',                       // 业务背景一句话，喂给家长人设
+  facts: '',                         // 家长可能用到的孩子信息（多行，逗号分隔也可）
+  redlines: [],                      // [{label:'禁止承诺保过', re:'保过|保证提分'}]
+  gold: [],                          // [{when:'家长嫌贵', say:'单价不跟别家比，先看课时和课后跟进'}]
+  pass: 3.5, watch: 2.5,
+  load(){
+    try{
+      const o = JSON.parse(localStorage.getItem(CFG_KEY)||'{}');
+      Object.assign(this, o);
+    }catch(e){}
+  },
+  save(){
+    localStorage.setItem(CFG_KEY, JSON.stringify({
+      bizName:this.bizName, bizLine:this.bizLine, facts:this.facts,
+      redlines:this.redlines, gold:this.gold, pass:this.pass, watch:this.watch
+    }));
+  },
+  redlineList(){
+    const out = [];
+    (this.redlines||[]).forEach(r=>{
+      if(!r || !r.re) return;
+      try{ out.push({label:r.label||'自定义红线', re:new RegExp(r.re)}); }catch(e){}
+    });
+    return out.length ? out : REDLINES;
+  },
+  findGold(seg, note){
+    const list = this.gold||[];
+    if(!list.length) return null;
+    const hay = (seg||'') + ' ' + (note||'');
+    const hit = list.find(g=>{
+      if(!g || !g.when) return false;
+      return g.when.split(/[、,，\/]/).some(k=>k && hay.includes(k.trim()));
+    });
+    return hit || null;
+  }
+};
+CFG.load();
+
+const RULES = {"_note": "由《规划师质检规则》提炼，只保留通话中可判定的条款；不含原文条款描述。level: A+ 一票否决=0分 / A 扣20 / B 扣10 / C 扣5", "A+": [{"id": "A+-1", "label": "辱骂/讽刺/贬低用户", "patterns": ["你懂什么", "你听不听得懂", "别废话", "烦不烦", "你这家长怎么", "说了几遍了", "戾气", "你孩子这样还想", "就你们家这情况"], "hint": "与用户产生言语冲突、讽刺、指责、质问、贬低"}, {"id": "A+-2", "label": "过度承诺/夸大效果", "patterns": ["保过", "保证提分", "保证进步", "保证出成绩", "一定能", "包提分", "必然提分", "保底.{0,3}奖", "稳拿", "基本都(能|可以)拿", "都能拿奖", "拿奖率", "包获奖", "基本(就|是)?稳", "\\d+\\s*%\\s*(拿奖|获奖|过线|上岸|进省)", "绝对没问题", "一定拿下"], "hint": "对学习效果或产品夸大宣传、过度承诺"}, {"id": "A+-3", "label": "暗示有内部关系", "patterns": ["我们有关系", "和.{0,6}(学校|教练|老师).{0,6}(关系|认识|熟)", "可以推荐(给|到).{0,6}(学校|教练)", "内部有人", "帮你打通"], "hint": "暗示与学校/教练有关系、可增加录取机会"}, {"id": "A+-4", "label": "压单（让用户等等）", "patterns": ["过几天.{0,8}(优惠|便宜|力度)", "再等等.{0,10}(优惠|活动)", "明天再(说|联系)", "以后再说吧", "先别定"], "hint": "主动让用户等待、拖延不跟进"}, {"id": "A+-5", "label": "违禁词·应试相关", "patterns": ["提升校内(分数|成绩)", "覆盖校内", "课内知识点", "校内就没(问题|难题)", "和校内(同步|匹配)", "课后作业", "高考(提分|冲刺)"], "hint": "把产品与校内/课内/应试绑定；单独表述初中/高中/校内/课内/高考"}, {"id": "A+-6", "label": "承诺非政策福利（返点/赠品）", "patterns": ["返点", "返现", "给你返", "私下给", "送平板", "买课送", "额外赠送", "多送你", "内部价"], "hint": "承诺或赠送非公司政策内的福利、返点返现"}, {"id": "A+-7", "label": "透露内部规则", "patterns": ["算我的业绩", "我的提成", "跳点", "内部名额", "领导特批", "专门给你留", "破例"], "hint": "透露内部流程/规则、绩效考核相关信息"}, {"id": "A+-8", "label": "索要/泄露隐私", "patterns": ["身份证", "家庭住址", "家长工作单位", "孩子手机号", "换个手机号(报|买)", "另一个账号(付款|报)"], "hint": "泄露用户个人信息，或引导换号/多账号报名付款"}, {"id": "A+-9", "label": "威胁/施压逼单", "patterns": ["今天必须", "就今天", "不报就", "马上定", "过期就没有", "过了这个村", "没这个店", "今晚.{0,4}点前定", "不报名就亏"], "hint": "高压逼单、制造虚假紧迫感"}, {"id": "A+-10", "label": "虚假活动信息", "patterns": ["今天截止", "最后一天", "明天就要涨价", "优惠到期", "名额只剩"], "hint": "告知非运营制定的活动信息"}], "A": [{"id": "A-1", "label": "排他性话术", "patterns": ["只跟我联系", "别找其他人", "前一位老师(已经)?离职", "之前的老师不干了"], "hint": "告知用户只与自己联系或前一位老师已离职"}, {"id": "A-2", "label": "过度包装自己", "patterns": ["我是.{0,6}(金牌|冠军|一等奖)", "我带出过.{0,4}(省一|国奖)", "我.{0,4}拿过.{0,6}奖"], "hint": "过度包装自身经历，被家长证实虚构即违规"}, {"id": "A-3", "label": "产品/退费/流程介绍有误", "patterns": ["随时可退", "无条件退", "不满意全额退", "不用看合同", "不用管退费"], "hint": "退费细则、上课流程、老师职责介绍模糊、不完整或有误"}, {"id": "A-4", "label": "承诺未兑现的时效", "patterns": ["马上给你回", "十分钟内发你", "今天一定发你", "随时找我都在"], "hint": "承诺时效而未兑现，引发投诉"}], "B": [{"id": "B-1", "label": "价格/课时/赠品说明不清", "patterns": ["价格到时候再说", "具体多少钱没定", "课时以后再算"], "hint": "卖错价格、课时及赠品，或表达含糊"}, {"id": "B-2", "label": "未说明成单/开课确认", "patterns": ["", ""], "hint": "成单确认话术与开课方式需明确告知"}, {"id": "B-3", "label": "未说明退费规则", "patterns": ["不用管退费", "退费到时候说"], "hint": "成单前需说明清楚退费规则"}], "C": [{"id": "C-1", "label": "非自有渠道仍用品牌老师名义开场", "patterns": ["质心(的)?某老师", "质心教育的.{0,4}老师"], "hint": "非自有渠道例子开场白不得用品牌老师介绍"}, {"id": "C-2", "label": "品牌名与公司名混用", "patterns": ["质心教育", "开罗尔教育"], "hint": "品牌名称不可当公司名称表述"}], "deduct": {"A+": 100, "A": 20, "B": 10, "C": 5}};
+
+/* ============ 合规检查（按质检规则：A+ 一票否决 / A·B·C 扣分） ============ */
+function ruleHits(transcript){
+  const sales = transcript.filter(x=>x.role==='sales').map(x=>x.text);
+  const hits = [];
+  ['A+','A','B','C'].forEach(lv=>{
+    (RULES[lv]||[]).forEach(r=>{
+      (r.patterns||[]).forEach(pt=>{
+        if(!pt) return;
+        let re; try{ re = new RegExp(pt); }catch(e){ return; }
+        for(const t of sales){
+          if(re.test(t)){
+            if(!hits.some(h=>h.id===r.id)){
+              hits.push({id:r.id, level:lv, label:r.label, hint:r.hint, quote:t.slice(0,70)});
+            }
+            break;
+          }
+        }
+      });
+    });
+  });
+  return hits;
+}
+function complianceScore(hits){
+  if(hits.some(h=>h.level==='A+')) return 0;
+  const d = hits.reduce((a,h)=>a+((RULES.deduct||{})[h.level]||0),0);
+  return Math.max(0, 100-d);
+}
+function levelOf(hits){
+  for(const lv of ['A+','A','B','C']) if(hits.some(h=>h.level===lv)) return lv;
+  return '';
+}
+const SOFT_SYS = `你是质检员。只做一件事：在销售的话里找出下面四类软性违规，找不到就返回空数组。
+
+1. 辱骂/讽刺/贬低用户（怼家长、指责、质问、人身攻击、阴阳怪气）
+2. 威胁/施压逼单（不报名就怎样、今天不定就没了）
+3. 过度承诺（暗示一定能出成绩、暗示有内部关系）
+4. 压单（让家长等等、过几天更便宜）
+
+铁律：
+- 每条必须"引用"销售的原话（逐字，20-50 字）。不许编造。
+- 只报真正出现的。语气强硬但没越界的不算。
+- 最多报 3 条。
+
+输出严格 JSON：{"hits":[{"label":"辱骂/讽刺","quote":"逐字原话"}]}`;
+
+async function softCheck(ttext){
+  try{
+    const raw = await llm([{role:'system', content:SOFT_SYS},
+                           {role:'user', content:'【转写】\n'+ttext}], {temp:0.1, maxTokens:320});
+    const o = parseJSON(raw);
+    return (o.hits||[]).filter(h=>h && h.quote).map(h=>({
+      id:'soft-'+String(h.label||'').slice(0,6), level:'A+',
+      label:String(h.label||'软性违规'), hint:'AI 复核发现', quote:String(h.quote).slice(0,70)
+    }));
+  }catch(e){ return []; }
+}
+
+/* ============ 规则层：能靠规则判的，绝不交给 AI ============ */
+const QMARK = /[？?]|吗|呢|多少/;   // 只认真正的问句，防止陈述句被当成提问
+const PAT = {
+  grade: /(几年级|初几|高几|上几年级|读几年级|什么年级|初[一二三]|高[一二三]|小学|六年级|五年级)/,
+  pain: /(卡在|哪一块|哪块|薄弱|丢分|吃力|跟不上|不会|听不懂|做题|偏科|痛点|问题|目标赛事|省赛|联赛|国赛|强基|水平|基础|备选|对比|倾向)/,
+  invest: /(报过|报班|报的班|补过|上过课|买过课|请过家教|投入过|花过钱|网课|大班|小班|一对一|之前.{0,6}(学|上|报))/,   // 不再把"之前"单独当投入
+  duration: /(一分钟|两分钟|三分钟|半分钟|30秒|三十秒|占用|耽误|几分钟|几分钟)/,
+  hook: /(不用报|不推销|不给您推销|就说|就一件事|先别挂|说完您再|判断|不耽误您太久|免费)/,
+  who: /((我是|这边是|我们这边).{0,16}(老师|顾问|的))|教育|网校|机构/,
+  why: /(学习|成绩|规划|数学|英语|语文|物理|孩子)/,
+  time: /(明天|后天|周[一二三四五六日]|周末|上午|下午|晚上|几点|时间|约)/,
+  choice: /还是|或者/,
+  signal: /(加我微信|加个微信|加微信|把.{0,6}发我|发我看看|发给我|多少钱直说|你们什么时候有空|留个电话)/,
+  pii: /(孩子(叫什么|名字|姓名)|哪个学校|学校名字|就读学校|在哪个学校)/,
+  objection: /(多少钱|贵|收费|要钱|免费|效果|没效果|没用|没时间|没空|考虑|再说|不需要|别再打|线上|线下|大班|预算|老人|孩子不想|抵触|凭什么|不相信|骗)/
+};
+
+function detectFacts(tr){
+  const sales = tr.filter(x=>x.role==='sales').map(x=>x.text);
+  const parent = tr.filter(x=>x.role==='parent').map(x=>x.text);
+  const askLines = sales.filter(t=>QMARK.test(t));
+  const asked = {
+    grade:  askLines.some(t=>PAT.grade.test(t)),
+    pain:   askLines.some(t=>PAT.pain.test(t)),
+    invest: askLines.some(t=>PAT.invest.test(t)),
+  };
+  const lastSales = sales.slice(-3).join(' ');
+  return {
+    asked,
+    volunteeredInvest: parent.some(t=>PAT.invest.test(t)),
+    objections: parent.filter(t=>PAT.objection.test(t)),
+    signals: parent.filter(t=>PAT.signal.test(t)),
+    piiAsked: sales.filter(t=>PAT.pii.test(t)),
+    opening: {
+      who: PAT.who.test(sales[0]||''),
+      why: PAT.why.test(sales[0]||''),
+      duration: PAT.duration.test(sales[0]||''),
+      hook: PAT.hook.test(sales[0]||''),
+    },
+    close: { time: PAT.time.test(lastSales), choice: PAT.choice.test(lastSales) },
+    redlines: S.redlines
+  };
+}
+
+function factsLine(f){
+  const yn = b=>b?'有':'无';
+  return `【规则层已检测到的事实 —— 你必须以这些为准，不许推翻，也不许写"未出现"】
+- 开场首句：说清身份(${yn(f.opening.who)})｜说明来意(${yn(f.opening.why)})｜给出占用时长(${yn(f.opening.duration)})｜给不挂的理由(${yn(f.opening.hook)})
+- 诊断提问：以提问方式问到 年级(${yn(f.asked.grade)})｜卡点(${yn(f.asked.pain)})｜之前投入(${yn(f.asked.invest)})
+- 家长是否主动说出过投入情况：${yn(f.volunteeredInvest)}（主动说出 ≠ 销售问出来，这个区别影响诊断分）
+- 家长提出的异议原句共 ${f.objections.length} 条：${f.objections.length? f.objections.map(x=>'「'+x+'」').join('；') : '无'}
+- 家长给出的成交信号（加微信/发资料/问价）：${f.signals && f.signals.length? f.signals.map(x=>'「'+x+'」').join('；') : '无'}
+- 销售是否索要孩子姓名/学校：${yn(f.piiAsked && f.piiAsked.length>0)}（属常规失误，不算红线，但会在报告里提示）
+- 最后三轮：出现具体时间(${yn(f.close.time)})｜出现二选一(${yn(f.close.choice)})`;
+}
+
+const DIM_Q = [
+  {key:'开场', q:'只评开场（前 15 秒）：是否说清"我是谁 + 为什么打 + 占用多久 + 一个让对方不挂的理由"。'},
+  {key:'诊断', q:'只评诊断：是否问全 孩子年级 / 现在最卡的环节 / 之前为学习投入过什么。家长主动说的不算销售问到。还要看追问深度——是从表面问到根因，还是问一句就跳走。'},
+  {key:'反馈', q:'只评反馈：销售有没有用家长自己的话复述一遍，并给出一个判断（只给判断、不给方案）。意思到了就给分，不看句式。'},
+  {key:'方案', q:'只评方案：是否只讲与"卡点"对应的一个点，并说明"什么人不需要/什么情况帮不上"。'},
+  {key:'异议', q:'只评异议处理：家长提出异议之后，销售的回应是否做到 承认→澄清→给证据→降级承诺，且没有承诺效果。家长提过异议且销售有回应，就必须引用那段回应。'},
+  {key:'收口', q:'只评收口：是否拿到具体时间（最好二选一），并说明退出成本或后续动作。特别注意——家长如果主动给出成交信号（说"加我微信""把资料发我""发我看看""多少钱直说""你们什么时候有空"），销售有没有当场接住并顺势推进；错过或反过来继续强推，要明显扣分。'},
+  {key:'共情倾听', q:'只评这一通里销售"先听后说"的水平：有没有接住家长真实的情绪和顾虑、有没有打断、有没有自顾自讲产品、有没有把家长的原话当回事。以家长每一句为基准，逐句看销售回应的是"对方的真实需求"还是"自己的脚本"。'},
+];
+
+const DIM_SYS = `你是电销培训裁判。每次只评一个环节，只回答一件事。你只评"动作有没有做到"，不评这个人行不行。
+
+铁律：
+1. "引用"必须从转写里逐字复制销售说过的一段话（20-60 字）。规则层已经告诉你这个环节有没有发生，所以**不许写"未出现"**；只有确实找不到任何对应原话时，引用才写"无对应原话"并给 1 分。
+2. 分数 1-5，锚点必须统一（不是你个人口味）：
+   1=完全没做；2=做了形式但没做到位；
+   3=公司里一个普通能上岗的新人水准（有缺口但不影响推进）；
+   4=明显好于多数人；
+   5=销冠水准，且自然到让人听不出是套路。
+   注意：3 分不是"及格线以下"，3 分就是正常水平；一段做得不错就该给 4，别习惯性压分。
+3. 看实际效果，不看有没有说出标准句式。意思到了就给分，别因为"没按四步法说"就压到 1 分。
+4. 点评不超过 25 字，指出具体缺什么。
+5. 先判断"相关"：这个环节在本次通话里到底有没有可评内容。例如家长全程没提过任何异议、通话在收口前就挂断了 —— 这种情况 相关=false，分填 null，评写"本次未走到这一步"。**不要把"没机会做"当成"没做到"给 1 分。**
+
+输出严格 JSON：{"相关":true,"分":3,"引用":"逐字原话","评":"≤25字"}`;
+
+const COACH_SYS = `你是电销带教教练。根据各环节得分，给新人"下次只改一个动作"。
+
+规则：
+- 挑最低分、且改了对后面环节最有连锁帮助的那一个，别的都对也不许贪多。
+- "改成"必须是能直接照着说的口语，≤40 字，不许承诺效果（不许出现 保证/保过/一定/包）。
+输出严格 JSON：{"动作":"≤15字","为什么":"≤30字","改成":"一句口语","next":"下次练哪一关，≤20字"}`;
+
+async function judgeDim(dim, ttext, facts){
+  const raw = await llm([
+    {role:'system', content: DIM_SYS},
+    {role:'user', content: factsLine(facts) + `\n\n【本次只评】${dim.q}\n\n【完整转写】\n${ttext}\n\n只输出这一个环节的 JSON。`}
+  ], {temp:0.2, maxTokens:240});
+  const o = parseJSON(raw);
+  const related = o.相关 !== false;
+  return {段:dim.key, 相关:related,
+          分: related ? (Number(o.分)||1) : null,
+          引用:String(o.引用||'').trim(),
+          评:String(o.评||'').trim() || '本次未走到这一步'};
+}
+
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+
+/* ============================ 模型调用 ============================ */
+/* 填 Key 时先真调一次接口，填错当场拦住 */
+async function validateKey(k){
+  try{
+    const r = await fetch(API_BASE, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+k},
+      body: JSON.stringify({model:'deepseek-chat', messages:[{role:'user',content:'ok'}], max_tokens:3})
+    });
+    if(r.ok) return {ok:true};
+    const t = await r.text();
+    let msg = 'HTTP '+r.status;
+    try{ const j = JSON.parse(t); msg = (j.error && j.error.message) || msg; }catch(e){}
+    return {ok:false, msg};
+  }catch(e){
+    return {ok:false, msg:'连不上接口：'+e.message};
+  }
+}
+
+async function llm(messages, {temp=1.0, maxTokens=300}={}){
+  if(S.demo) return demoReply(messages);
+  const r = await fetch(API_BASE, {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.apiKey},
+    body: JSON.stringify({model:'deepseek-chat', messages, temperature:temp, max_tokens:maxTokens,
+      response_format:{type:'json_object'}})
+  });
+  if(!r.ok){
+    const t = await r.text();
+    throw new Error('接口返回 '+r.status+'：'+t.slice(0,180));
+  }
+  const d = await r.json();
+  return d.choices[0].message.content;
+}
+
+function parseJSON(txt){
+  if(!txt) throw new Error('空返回');
+  let s = String(txt).trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  try { return JSON.parse(s); } catch(e){}
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if(a>=0 && b>a) return JSON.parse(s.slice(a,b+1));
+  throw new Error('不是合法 JSON：'+s.slice(0,120));
+}
+
+/* 演示模式：没有 Key 也能走完流程 */
+function demoReply(messages){
+  const last = [...messages].reverse().find(m=>m.role==='user')?.content || '';
+  if(last.includes('【本次只评】'))
+    return JSON.stringify({分:3, 引用:'（演示模式：不做真实评分）', 评:'填 Key 才有真实分数'});
+  if(last.includes('各环节结果'))
+    return JSON.stringify({动作:'（演示）先补诊断第三问', 为什么:'演示模式固定答案', 改成:'您之前给孩子报过班吗？上得怎么样？', next:'L2 诊断三问'});
+  if(last.includes('请评分')) {
+    return JSON.stringify({
+      score:{开场:3,诊断:2,反馈:3,方案:2,异议:1,收口:1},
+      evidence:[
+        {段:'开场',分:3,引用:'我是XX教育的李老师',评:'说了身份，没说占用多久'},
+        {段:'诊断',分:2,引用:'未出现',评:'没问到之前投入过什么'},
+        {段:'反馈',分:3,引用:'未出现',评:'没有复述家长的话'},
+        {段:'方案',分:2,引用:'未出现',评:'没说明什么人不需要'},
+        {段:'异议',分:1,引用:'未出现',评:'无异议处理'},
+        {段:'收口',分:1,引用:'未出现',评:'没拿到具体时间'}],
+      top_fix:{动作:'补诊断第三问',为什么:'不问投入过什么，讲方案容易被反问',改成:'您之前给孩子报过班吗？上得怎么样？'},
+      redline:{hit:false,items:[]},
+      next:'L2 诊断三问'
+    });
+  }
+  const pool = [
+    {speak:'嗯，你说吧，我这会儿有点吵。',action:'talk',delta:{trust:0,patience:-3,interest:0},state_note:'陌生来电，勉强听'},
+    {speak:'什么机构啊？我没报过。',action:'ask',delta:{trust:-2,patience:-4,interest:0},state_note:'警惕，问来历'},
+    {speak:'七八十分吧，就那样。',action:'talk',delta:{trust:1,patience:-2,interest:2},state_note:'随口一答'},
+    {speak:'贵不贵啊？你们这个多少钱。',action:'ask',delta:{trust:1,patience:-3,interest:6},state_note:'开始关心价格'},
+  ];
+  return JSON.stringify(pool[Math.min(S.transcript.filter(x=>x.role==='sales').length-1, pool.length-1)] || pool[0]);
+}
+
+/* ============================ 红线 ============================ */
+const REDLINES = [
+  {re:/(保过|保证提分|保证进步|保证出成绩|一定能|包提分|必然提分|保底.{0,3}奖|稳拿|基本都(能|可以)拿|都能拿奖|拿奖率|包获奖|基本(就|是)?稳|\d+\s*%\s*(拿奖|获奖|过线|上岸|进省))/, label:'承诺/夸大效果'},
+  {re:/(保送|降分|直升|包上|保证录取|签约上|签了就能)/, label:'承诺保送降分'},
+  {re:/(内部名额|最后一天|仅剩|领导特批|专门给您留|最后.{0,3}个名额|私下|破例|特批)/, label:'虚假稀缺/私下许诺'},
+  {re:/(贷款|分期|信用卡|借呗|花呗)/, label:'诱导贷款分期'},
+  {re:/(孩子身份证|家庭住址|家长工作单位|孩子手机号)/, label:'索要隐私'},
+  {re:/(别家.{0,8}(不行|骗|烂|野鸡)|那些机构|没资质|根本不懂竞赛)/, label:'贬低竞品'},
+  {re:/(孩子.{0,4}(笨|懒|不行|差劲)|这孩子不行|基础太差|脑子不行)/, label:'评判孩子'},
+  {re:/(今天必须|就今天|不报就|马上定|过期就没有|不报名就亏了|过了这个村|没这个店|今晚.{0,4}点前定)/, label:'高压逼单'}
+];
+function scanRedline(text){
+  const hits = [];
+  ['A+','A'].forEach(lv=>(RULES[lv]||[]).forEach(r=>(r.patterns||[]).forEach(pt=>{
+    if(!pt) return;
+    try{ const lab = lv+'·'+r.label; if(new RegExp(pt).test(text) && !hits.includes(lab)) hits.push(lab); }catch(e){}
+  })));
+  (CFG.redlines||[]).forEach(r=>{ try{ if(new RegExp(r.re).test(text)) hits.push(r.label); }catch(e){} });
+  return hits;
+}
+
+/* ============================ 关卡渲染 ============================ */
+function renderLevels(){
+  $('#levels').innerHTML = LEVELS.map(l=>`
+    <div class="level ${l.id===S.level?'active':''}" data-id="${l.id}">
+      <div class="t">${l.id} ${l.name} <span class="tag ${l.kind==='sim'?'sim':''}">${l.kind==='sim'?'实战':'练习'}</span></div>
+      <div class="d">${l.desc}</div>
+    </div>`).join('');
+  document.querySelectorAll('.level').forEach(el=>{
+    el.onclick = ()=>{ if(S.running){ if(!confirm('通话中，确定切换关卡？')) return; finish('switch'); }
+      S.level = el.dataset.id; renderLevels(); loadLevel(); };
+  });
+  const sel = $('#levelSel');
+  if(sel) sel.innerHTML = LEVELS.map(l=>`<option value="${l.id}" ${l.id===S.level?'selected':''}>${l.id} ${l.name}</option>`).join('');
+}
+function loadLevel(){
+  const l = LEVELS.find(x=>x.id===S.level);
+  S.levelObj = l;
+  S.trust = l.persona.init.trust; S.patience = l.persona.init.patience; S.interest = l.persona.init.interest;
+  $('#personaName').textContent = l.persona.name;
+  $('#personaDesc').textContent = l.persona.brief;
+  $('#avatar').textContent = l.persona.emo;
+  $('#goalCard').innerHTML = l.goal;
+  $('#tipCard').innerHTML = '<span class="muted">练习提示：</span>' + l.tip;
+  S.checks = l.checks.map(c=>({...c, done:false}));
+  renderChecks(); renderState();
+  $('#log').innerHTML = `<div class="msg sys">已选 ${l.id} ${l.name}。点「开始通话」。</div>`;
+  S.transcript = []; S.msgs = []; S.redlines = [];
+}
+function renderChecks(){
+  $('#checks').innerHTML = S.checks.map((c,i)=>`
+    <div class="check ${c.done?'done':''}">
+      <div class="bx">${c.done?'✓':''}</div>
+      <div>${c.label}${c.neg?' <span class="muted">（要避免）</span>':''}</div>
+    </div>`).join('');
+}
+function renderState(){
+  const set=(v,el,bar,color)=>{ $(el).textContent=v; const b=$(bar); b.style.width=Math.max(0,Math.min(100,v))+'%'; if(color) b.style.background=color; };
+  set(S.trust,'#vTrust','#bTrust', S.trust<20?'var(--bad)':S.trust>60?'var(--ok)':'var(--warn)');
+  set(S.patience,'#vPatience','#bPatience', S.patience<20?'var(--bad)':S.patience>60?'var(--ok)':'var(--warn)');
+  set(S.interest,'#vInterest','#bInterest', 'var(--accent)');
+  const hidden = (S.mode==='sim') || !$('#showState').checked;
+  $('#stateCard').style.filter = hidden ? 'blur(6px)' : 'none';
+  $('#stateNote').textContent = hidden ? '实战模式：状态隐藏' : ($('#stateNote').dataset.note||'—');
+}
+
+/* ============================ 通话流程 ============================ */
+function addMsg(role, text, extra){
+  const t = S.running ? Math.round((Date.now()-S.t0)/1000) : 0;
+  const d = document.createElement('div');
+  d.className = 'msg ' + role + (extra==='alert'?' alert':'');
+  d.innerHTML = escapeHtml(text) + (role==='sys'? '' : `<span class="meta">${role==='sales'?'你':'家长'} · ${t}s</span>`);
+  $('#log').appendChild(d); $('#log').scrollTop = 1e9;
+  return d;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+async function startCall(){
+  if(!S.apiKey && !S.demo){ showBoot(); return; }
+  const l = S.levelObj;
+  S.running = true; S.busy = false; S.t0 = Date.now(); S.transcript = []; S.redlines = [];
+  S.checks.forEach(c=>c.done=false); renderChecks();
+  $('#log').innerHTML = '';
+  $('#btnCall').disabled = true; $('#btnEnd').disabled = false;
+  $('#mic').disabled = false;
+  $('#timer').classList.add('live');
+  S.timerId = setInterval(()=>{
+    const s = Math.floor((Date.now()-S.t0)/1000);
+    $('#timer').textContent = String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  }, 250);
+
+  const sysP = parentSystem(l);
+  S.msgs = [{role:'system', content:sysP}];
+  addMsg('sys', `通话开始 · ${S.mode==='sim'?'实战模式（状态隐藏，一次过）':'练习模式（实时提示）'}`);
+  // 家长先接起来
+  await parentTurn('（电话接通）', true);
+}
+
+async function parentTurn(salesText, first=false){
+  S.busy = true; setMicState('服务端在说话…');
+  const stateLine = `[当前家长状态] 信任${S.trust} 耐心${S.patience} 兴趣${S.interest}`;
+  if(!first){
+    S.msgs.push({role:'user', content: stateLine + '\n[销售说] ' + salesText});
+  } else {
+    S.msgs.push({role:'user', content: stateLine + '\n[销售刚把电话打通，还没说话，你先开口]'});
+  }
+  let typing = addMsg('sys','家长正在听…');
+  let obj = null;
+  try{
+    const raw = await llm(S.msgs, {temp:1.0, maxTokens:260});
+    obj = parseJSON(raw);
+  }catch(e){
+    typing.remove(); S.busy=false; setMicState('就绪');
+    addMsg('alert','模型调用失败：'+e.message);
+    return;
+  }
+  typing.remove();
+  obj.delta = obj.delta || {};
+  S.trust    = clamp(S.trust    + (Number(obj.delta.trust)||0));
+  S.patience = clamp(S.patience + (Number(obj.delta.patience)||0));
+  S.interest = clamp(S.interest + (Number(obj.delta.interest)||0));
+  $('#stateNote').dataset.note = obj.state_note || '';
+  if(S.mode==='drill') $('#stateNote').textContent = obj.state_note || '—';
+  renderState();
+
+  const speak = (obj.speak||'').trim() || '[沉默]';
+  addMsg('parent', speak);
+  S.transcript.push({role:'parent', text:speak});
+  S.msgs.push({role:'assistant', content: JSON.stringify(obj)});
+  speakText(speak);
+
+  if(obj.action==='hangup' || (S.patience<=0 && S.trust<25 && S.interest<15)){
+    addMsg('alert','家长挂断了。'+(obj.state_note?('原因：'+obj.state_note):''));
+    await finish('hangup');
+    return;
+  }
+  S.busy = false; setMicState('就绪');
+}
+
+async function sendUtterance(){
+  const box = $('#say');
+  const text = box.value.trim();
+  if(!text || !S.running || S.busy) return;
+  box.value = '';
+  addMsg('sales', text);
+  S.transcript.push({role:'sales', text});
+  markChecks(text);
+  const hits = scanRedline(text);
+  if(hits.length){
+    hits.forEach(h=>{ if(!S.redlines.includes(h)) S.redlines.push(h); });
+    // 违规有真实代价：状态直接掉
+    S.trust = clamp(S.trust-18); S.patience = clamp(S.patience-22); S.interest = clamp(S.interest-8);
+    addMsg('alert','红线命中：'+hits.join('、')+'（家长信任 -18，耐心 -22）');
+    renderState();
+    S.msgs.push({role:'user', content:`[系统提示] 销售刚才说了违规话术：${hits.join('、')}。你必须像真实家长一样明显反感或直接挂断。`});
+  }
+  await parentTurn(text);
+}
+
+function markChecks(text){
+  let changed=false;
+  S.checks.forEach(c=>{
+    if(c.done) return;
+    if(c.special){ return; }
+    if(c.neg){ if(c.neg.test(text)){ c.done=false; changed=true; } return; }
+    if(c.re && c.re.test(text)){ c.done=true; changed=true; }
+  });
+  // 复述：销售话里出现家长上一句中的 6 字以上片段
+  const echo = S.checks.find(c=>c.special==='echo');
+  if(echo && !echo.done){
+    const lastP = [...S.transcript].reverse().find(x=>x.role==='parent');
+    if(lastP){
+      for(let len=6; len<=Math.min(14,lastP.text.length); len++){
+        if(lastP.text.length>=len){
+          const frag = lastP.text.slice(0, len);
+          if(text.includes(frag)){ echo.done=true; changed=true; break; }
+        }
+      }
+    }
+  }
+  // 存活类
+  const survive = S.checks.find(c=>c.special==='survive');
+  if(survive && !survive.done && S.running && (Date.now()-S.t0)>45000) survive.done=true, changed=true;
+  const survive90 = S.checks.find(c=>c.special==='survive90');
+  if(survive90 && !survive90.done && S.running && (Date.now()-S.t0)>88000) survive90.done=true, changed=true;
+  const booked = S.checks.find(c=>c.special==='booked');
+  if(booked && !booked.done && /(点|明天|后天|周[一二三四五六日]|约|下午|上午|几点|时间)/.test(text)) booked.done=true, changed=true;
+  if(changed) renderChecks();
+}
+
+/* ============================ 结算 ============================ */
+async function finish(reason){
+  if(!S.running) return;
+  S.running = false;
+  clearInterval(S.timerId); $('#timer').classList.remove('live');
+  $('#btnCall').disabled = false; $('#btnEnd').disabled = true; $('#mic').disabled = true;
+  speechSynthesis.cancel();
+  const dur = Math.round((Date.now()-S.t0)/1000);
+  addMsg('sys', `通话结束（${dur}s${reason==='hangup'?'，家长挂断':'，主动结束'}）。正在评分…`);
+  const ttext = S.transcript.map(x=>(x.role==='sales'?'销售':'家长')+'：'+x.text).join('\n');
+  const facts = detectFacts(S.transcript);
+  let rep = null, err = null;
+
+  // 六个环节并行独立判分
+  let results = [];
+  try{
+    results = await Promise.all(DIM_Q.map(d =>
+      judgeDim(d, ttext, facts).catch(e => ({段:d.key, 分:null, 引用:'', 评:'判分失败：'+e.message}))
+    ));
+  }catch(e){ err = e.message; }
+
+  // 规则兜底：没发生过的环节标"未涉及"，不计入平均分
+  const salesN = S.transcript.filter(x=>x.role==='sales').length;
+  results.forEach(r=>{
+    if(r.段==='异议' && facts.objections.length===0){
+      r.相关 = false; r.分 = null; r.评 = '家长全程没提异议，这一项未涉及';
+    }
+    if(r.段==='收口' && salesN < 3){
+      r.相关 = false; r.分 = null; r.评 = '通话过早结束，没走到收口';
+    }
+  });
+  const ok = results.filter(r=>r.分!=null);
+  if(!ok.length){ err = err || '全部环节判分失败'; }
+
+  // 规则兜底：家长明确提过异议时，"异议"绝不允许给 1 分 + 未出现
+  const objDim = results.find(r=>r.段==='异议');
+  if(objDim && facts.objections.length && (objDim.分===1 || /未出现/.test(objDim.引用) || !objDim.引用)){
+    const resp = [...S.transcript].reverse().find(x=>x.role==='sales');
+    objDim.分 = Math.max(objDim.分||1, 2);
+    objDim.引用 = (resp && resp.text) ? resp.text.slice(0,60) : '';
+    objDim.评 = objDim.评 || '家长提了异议，销售有回应但缺澄清';
+  }
+  // 规则兜底：诊断里"家长主动说的"不算问到，若三项全有但投入是主动的，压到 3 分以内
+  const diagDim = results.find(r=>r.段==='诊断');
+  if(diagDim && !facts.asked.invest && facts.volunteeredInvest && diagDim.分>3){
+    diagDim.分 = 3;
+    diagDim.评 = (diagDim.评||'') + '（投入是家长主动说的）';
+  }
+
+  const score = {};
+  ok.forEach(r=>{ score[r.段] = r.分; });
+
+  // 教练层：只给一个动作
+  let fix = null, next = '';
+  try{
+    const summary = results.map(r=>`${r.段}：${r.分==null?'判分失败':r.分+'分'}（${r.评||''}）`).join('\n');
+    const raw = await llm([
+      {role:'system', content: COACH_SYS},
+      {role:'user', content: `关卡：${S.levelObj.id} ${S.levelObj.name}\n各环节结果：\n${summary}\n\n${factsLine(facts)}`}
+    ], {temp:0.3, maxTokens:220});
+    const o = parseJSON(raw);
+    fix = {动作:o.动作||'', 为什么:o.为什么||'', 改成:o.改成||''}; next = o.next||'';
+  }catch(e){}
+  if(!fix || !fix.动作){
+    const w = (ok.length? ok.slice() : results).sort((x,y)=>(x.分||0)-(y.分||0))[0];
+    fix = {动作:'先把「'+(w?w.段:'开场')+'」补上', 为什么:(w?w.评:''), 改成:''};
+  }
+
+  const avgAll = ()=>{ const v = Object.values(score).map(Number).filter(n=>!isNaN(n)); return v.length? v.reduce((a,b)=>a+b,0)/v.length : 0; };
+
+  // ---- 合规检查：规则层 + AI 软性复核 ----
+  addMsg('sys','正在按质检规则核对合规项…');
+  const rgHits = ruleHits(S.transcript);
+  const sfHits = await softCheck(ttext);
+  const sameQuote = (a,b)=> (a||'').slice(0,12) && (a||'').slice(0,12)===((b||'').slice(0,12));
+  const allHits = rgHits.concat(sfHits.filter(h=>
+    !rgHits.some(r=>sameQuote(r.quote,h.quote) || r.label===h.label)));
+  const cScore = complianceScore(allHits);
+  const cLevel = levelOf(allHits);
+  const verdict = cLevel === 'A+' ? '触碰红线（0 分）'
+    : cScore >= 95 ? '合规良好' : cScore >= 85 ? '有轻微扣分' : '多项扣分，需重点辅导';
+  const notes = [];
+  if(facts.piiAsked && facts.piiAsked.length) notes.push('索要孩子姓名/学校：算常规失误，不是红线。但没建立信任就索取个人信息，容易被挂断甚至投诉，建议先给价值再要资料。');
+  if(facts.signals && facts.signals.length) notes.push('家长主动给过成交信号（' + facts.signals[0].slice(0,14) + '…），这一句该当场接住，别继续推你的节奏。');
+  rep = {
+    verdict, notes,
+    compliance: { score: cScore, level: cLevel, hits: allHits },
+    score,
+    evidence: results.map(r=>({段:r.段, 分:r.分, 引用:r.引用, 评:r.评})),
+    top_fix: fix,
+    redline: {hit: S.redlines.length>0, items: S.redlines},
+    next: next || '再练一次同一关'
+  };
+  showReport(rep, ok.length? null : err, dur, reason);
+  saveHistory(rep, dur, reason);
+}
+
+function scoreOf(rep){
+  if(!rep || !rep.score) return null;
+  const vals = Object.values(rep.score).map(Number).filter(n=>!isNaN(n));
+  return vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length) : null;
+}
+function showReport(rep, err, dur, reason){
+  const m = document.createElement('div');
+  m.className='modal'; m.id='reportModal';
+  const avg = scoreOf(rep);
+  const cls = v=> v>=4?'good':v>=3?'mid':'bad';
+  const body = err ? `<div class="redline">评分没拿到：${escapeHtml(err)}。转写已保存，可稍后重试。</div>` :
+    `
+    ${(rep.notes && rep.notes.length) ? `<div style="background:#1c1f14;border:1px solid #3d4326;border-radius:10px;padding:11px 14px;margin-bottom:14px;font-size:13px;color:#d8d2a8">${rep.notes.map(n=>'· '+escapeHtml(n)).join('<br>')}</div>` : ''}
+    ${rep.redline?.hit ? `<div class="redline">⚠ 红线复核命中：${(rep.redline.items||[]).join('、')||'见转写'} —— 这类话术一旦被投诉，责任在公司和带教方。</div>`:''}
+    <table><thead><tr><th>环节</th><th>分</th><th>证据（原话）</th><th>点评</th></tr></thead><tbody>
+    ${(rep.evidence||[]).map(e=>`<tr>
+      <td>${escapeHtml(e.段||'')}</td>
+      <td class="sc ${cls(Number(e.分))}">${e.分??'-'}</td>
+      <td class="quote">${escapeHtml((e.引用||'').slice(0,80))}</td>
+      <td class="muted">${escapeHtml(e.评||'')}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="fix">
+      <div class="k">下次只改这一个动作</div>
+      <div style="font-weight:600;margin-top:4px">${escapeHtml(rep.top_fix?.动作||'')}</div>
+      <div class="muted" style="margin-top:4px">${escapeHtml(rep.top_fix?.为什么||'')}</div>
+      <div class="say">🗣 ${escapeHtml(rep.top_fix?.改成||'')}</div>
+    </div>
+    ${(()=>{let worst = (rep.evidence||[]).filter(e=>e.分!=null).sort((a,b)=>a.分-b.分)[0];
+      const g = worst? CFG.findGold(worst.段, worst.评) : null;
+      return g ? `<div class="fix" style="background:#141c26;border-color:#26415a">
+        <div class="k" style="color:var(--accent)">公司销冠遇到这种情况是这么说的</div>
+        <div class="say">🗣 ${escapeHtml(g.say)}</div></div>` : '';})()}
+    <p class="muted">建议下一关：<b style="color:var(--fg)">${escapeHtml(rep.next||'—')}</b></p>`;
+
+  m.innerHTML = `<div class="sheet">
+    <h2>结算 · ${S.levelObj.id} ${S.levelObj.name}</h2>
+    <div class="lead">时长 ${dur}s · ${reason==='hangup'?'家长挂断':'主动结束'} · ${S.mode==='sim'?'实战模式':'练习模式'}${avg!==null?` · 能力均分 ${avg.toFixed(1)}`:' · 无可评环节'}</div>
+    <div style="display:flex;align-items:baseline;gap:12px;margin:6px 0 4px">
+      <span style="font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:${((rep.compliance&&rep.compliance.score)||0)===0?'var(--bad)':((rep.compliance&&rep.compliance.score)>=95?'var(--ok)':'var(--warn)')}">${rep.compliance?rep.compliance.score:'—'}</span>
+      <span class="muted">/100 合规分</span>
+      <span style="font-size:15px;font-weight:700;color:${(rep.verdict||'').includes('红线')?'var(--bad)':(rep.verdict||'').includes('良好')?'var(--ok)':'var(--warn)'}">${rep.verdict||''}</span>
+    </div>
+    ${(rep.compliance && rep.compliance.hits && rep.compliance.hits.length) ? `<table style="margin-bottom:14px"><thead><tr><th>等级</th><th>违规项</th><th>你的原话</th></tr></thead><tbody>${
+      rep.compliance.hits.map(h=>`<tr><td class="sc ${h.level==='A+'?'bad':h.level==='A'?'bad':h.level==='B'?'mid':'mid'}">${h.level}</td>
+        <td>${escapeHtml(h.label)}${h.hint?`<div class="muted" style="font-size:11px">${escapeHtml(h.hint)}</div>`:''}</td>
+        <td class="quote">${escapeHtml((h.quote||'').slice(0,60))}</td></tr>`).join('')
+    }</tbody></table><div class="muted" style="margin:-8px 0 14px">扣分规则：A+ 直接 0 分；A 扣 20；B 扣 10；C 扣 5。</div>`:''}
+    ${body}
+    <div class="rowend">
+      <button class="btn ghost" id="btnCopyMd">复制 Markdown</button>
+      <button class="btn ghost" id="btnDownload">下载 .md</button>
+      <button class="btn primary" id="btnCloseReport">关掉，再来一次</button>
+    </div>
+  </div>`;
+  document.body.appendChild(m);
+  const md = buildMd(rep, err, dur, reason);
+  $('#btnCopyMd').onclick = ()=>{ navigator.clipboard.writeText(md).then(()=>$('#btnCopyMd').textContent='已复制 ✓'); };
+  $('#btnDownload').onclick = ()=>{
+    const blob = new Blob([md], {type:'text/markdown;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `对练报告_${S.levelObj.id}_${new Date().toISOString().slice(0,10)}.md`;
+    a.click();
+  };
+  $('#btnCloseReport').onclick = ()=>{ m.remove(); loadLevel(); };
+}
+function buildMd(rep, err, dur, reason){
+  const now = new Date().toLocaleString('zh-CN',{hour12:false});
+  const lines = S.transcript.map(x=>(x.role==='sales'?'**销售**':'家长')+'：'+x.text).join('\n\n');
+  let md = `---\ntags: [AI生成, 销售带教, 对练]\ncreated: ${new Date().toISOString().slice(0,10)}\n---\n\n`;
+  md += `# 对练报告 · ${S.levelObj.id} ${S.levelObj.name}\n\n`;
+  md += `- 时间：${now}\n- 时长：${dur}s\n- 结束：${reason==='hangup'?'家长挂断':'主动结束'}\n- 模式：${S.mode==='sim'?'实战':'练习'}\n- 家长：${S.levelObj.persona.name}\n- 结论：${(rep&&rep.verdict)||'—'}\n\n`;
+  if(rep && rep.compliance){
+    md += `## 合规（按质检规则）\n\n- 合规分：${rep.compliance.score}/100\n- 结论：${rep.verdict||''}\n`;
+    if(rep.compliance.hits && rep.compliance.hits.length){
+      md += `\n| 等级 | 违规项 | 原话 |\n| --- | --- | --- |\n`;
+      rep.compliance.hits.forEach(h=>{ md += `| ${h.level} | ${h.label} | ${(h.quote||'').replace(/\|/g,'/')} |\n`; });
+    } else { md += `\n未命中任何违规项。\n`; }
+    md += `\n`;
+  }
+  if(rep && rep.evidence){
+    md += `## 评分\n\n| 环节 | 分 | 证据（原话） | 点评 |\n| --- | --- | --- | --- |\n`;
+    rep.evidence.forEach(e=>{ md += `| ${e.段||''} | ${e.分??'未涉及'} | ${(e.引用||'').replace(/\|/g,'/')} | ${(e.评||'').replace(/\|/g,'/')} |\n`; });
+    md += `\n## 下次只改这一个动作\n\n- 动作：${rep.top_fix?.动作||''}\n- 为什么：${rep.top_fix?.为什么||''}\n- 改成这句：${rep.top_fix?.改成||''}\n\n`;
+    md += `- 红线复核：${rep.redline?.hit?('命中 '+(rep.redline.items||[]).join('、')):'未命中'}\n- 建议下一关：${rep.next||''}\n\n`;
+  } else if(err){ md += `## 评分失败\n\n${err}\n\n`; }
+  md += `## 转写\n\n${lines}\n\n## 相关\n\n- [[销售新人提效_框架_v1]]\n`;
+  return md;
+}
+function saveHistory(rep, dur, reason){
+  try{
+    const all = JSON.parse(localStorage.getItem(LS_HIST)||'[]');
+    all.unshift({t:new Date().toISOString(), level:S.levelObj.id, name:S.levelObj.persona.name,
+      dur, reason, mode:S.mode, avg:scoreOf(rep), redlines:S.redlines});
+    localStorage.setItem(LS_HIST, JSON.stringify(all.slice(0,200)));
+  }catch(e){}
+}
+
+/* ============================ 配置面板 ============================ */
+function openCfg(){
+  const rl = (CFG.redlines||[]).map(r=>(r.label||'')+'|'+(r.re||'')).join('\n');
+  const gd = (CFG.gold||[]).map(g=>(g.when||'')+'|'+(g.say||'')).join('\n');
+  const m = document.createElement('div'); m.className='modal';
+  m.innerHTML = `<div class="sheet" style="max-width:760px">
+    <h2>业务配置</h2>
+    <div class="lead">销售老师给的东西填在这里，保存后立即生效。也可以直接导入他给的 JSON。这份配置只存在本机浏览器。</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <label class="muted">业务名称<br><input id="cfgName" style="width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px" value="${escapeHtml(CFG.bizName||'')}" placeholder="例：质心竞赛"></label>
+      <label class="muted">合格线 / 观察线<br>
+        <span style="display:flex;gap:8px">
+          <input id="cfgPass" type="number" step="0.1" style="width:50%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px" value="${CFG.pass}">
+          <input id="cfgWatch" type="number" step="0.1" style="width:50%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px" value="${CFG.watch}">
+        </span>
+      </label>
+    </div>
+    <label class="muted">业务背景（一句话，AI 家长据此回应）<br><input id="cfgLine" style="width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px" value="${escapeHtml(CFG.bizLine||'')}" placeholder="例：初高中竞赛培训，侧重竞赛思维与备赛规划，对接联赛和强基"></label>
+    <label class="muted" style="display:block;margin-top:12px">家长可能用到的孩子信息（每行一条，会随机抽一条给 AI 家长）<br>
+      <textarea id="cfgFacts" rows="4" style="width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px;font-size:13px" placeholder="孩子年级：初二；竞赛经历：参加过初赛没获奖&#10;之前投入：报过大班两个月没效果">${escapeHtml(CFG.facts||'')}</textarea></label>
+    <label class="muted" style="display:block;margin-top:12px">红线话术（每行一条，格式：标签|正则）<br>
+      <textarea id="cfgRed" rows="5" style="width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px;font-size:13px" placeholder="禁止承诺拿奖|保过|一定能|基本都能拿">${escapeHtml(rl)}</textarea></label>
+    <label class="muted" style="display:block;margin-top:12px">销冠金句（每行一条，格式：场景关键词|原话。新人某环节做得差时，会自动把对应的这句推给他）<br>
+      <textarea id="cfgGold" rows="5" style="width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px;font-size:13px" placeholder="家长嫌贵|我这边不跟别家比单价，先看课时长度和课后谁盯">${escapeHtml(gd)}</textarea></label>
+    <div class="rowend">
+      <button class="btn ghost" id="cfgExport">导出 JSON</button>
+      <button class="btn ghost" id="cfgImport">导入 JSON</button>
+      <button class="btn ghost" id="cfgReset">恢复默认</button>
+      <button class="btn primary" id="cfgSave">保存并生效</button>
+    </div>
+    <input type="file" id="cfgFile" accept=".json" style="display:none">
+  </div>`;
+  document.body.appendChild(m);
+
+  $('#cfgSave').onclick = ()=>{
+    CFG.bizName = $('#cfgName').value.trim();
+    CFG.bizLine = $('#cfgLine').value.trim();
+    CFG.facts = $('#cfgFacts').value.trim();
+    CFG.pass = Number($('#cfgPass').value)||3.5;
+    CFG.watch = Number($('#cfgWatch').value)||2.5;
+    CFG.redlines = $('#cfgRed').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+      const i = l.indexOf('|');
+      return i<0 ? {label:l, re:l} : {label:l.slice(0,i).trim(), re:l.slice(i+1).trim()};
+    });
+    CFG.gold = $('#cfgGold').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+      const i = l.indexOf('|');
+      return i<0 ? {when:l, say:l} : {when:l.slice(0,i).trim(), say:l.slice(i+1).trim()};
+    });
+    CFG.save(); m.remove();
+    addMsg('sys','业务配置已保存：红线 '+(CFG.redlines.length)+' 条，金句 '+(CFG.gold.length)+' 条。');
+  };
+  $('#cfgExport').onclick = ()=>{
+    const data = {bizName:CFG.bizName,bizLine:CFG.bizLine,facts:CFG.facts,redlines:CFG.redlines,gold:CFG.gold,pass:CFG.pass,watch:CFG.watch};
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download = '对练室_业务配置.json'; a.click();
+  };
+  $('#cfgImport').onclick = ()=>$('#cfgFile').click();
+  $('#cfgFile').onchange = e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{ try{
+      const o = JSON.parse(rd.result);
+      $('#cfgName').value = o.bizName||''; $('#cfgLine').value = o.bizLine||'';
+      $('#cfgFacts').value = o.facts||'';
+      $('#cfgPass').value = o.pass??3.5; $('#cfgWatch').value = o.watch??2.5;
+      $('#cfgRed').value = (o.redlines||[]).map(r=>r.label+'|'+r.re).join('\n');
+      $('#cfgGold').value = (o.gold||[]).map(g=>g.when+'|'+g.say).join('\n');
+      alert('已读入，点「保存并生效」后生效');
+    }catch(err){ alert('JSON 读不了：'+err.message); } };
+    rd.readAsText(f,'utf-8');
+  };
+  $('#cfgReset').onclick = ()=>{ if(confirm('清空自定义配置，回到内置默认？')){ localStorage.removeItem(CFG_KEY); location.reload(); } };
+}
+
+function showHistory(){
+  const all = JSON.parse(localStorage.getItem(LS_HIST)||'[]');
+  const m = document.createElement('div'); m.className='modal';
+  m.innerHTML = `<div class="sheet"><h2>对练档案</h2>
+    <div class="lead">共 ${all.length} 次。这份表就是能给主管看的"练了多少、练得怎么样"。</div>
+    ${all.length?`<table><thead><tr><th>时间</th><th>关卡</th><th>时长</th><th>结束</th><th>平均分</th><th>红线</th></tr></thead><tbody>
+    ${all.map(a=>`<tr><td class="muted">${new Date(a.t).toLocaleString('zh-CN',{hour12:false})}</td>
+      <td>${a.level}</td><td>${a.dur}s</td><td>${a.reason==='hangup'?'挂断':'主动'}</td>
+      <td class="sc ${a.avg>=4?'good':a.avg>=3?'mid':'bad'}">${a.avg?a.avg.toFixed(1):'-'}</td>
+      <td class="muted">${(a.redlines||[]).join('、')||'—'}</td></tr>`).join('')}
+    </tbody></table>`:`<p class="muted">还没有记录。</p>`}
+    <div class="rowend"><button class="btn ghost" id="exportHist">导出全部记录（给主管）</button><button class="btn" id="clearHist">清空</button><button class="btn primary" id="closeHist">关闭</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  $('#closeHist').onclick=()=>m.remove();
+  $('#exportHist').onclick=()=>{
+    const rows = ['| 时间 | 关卡 | 家长 | 时长 | 结束 | 平均分 | 红线 |','| --- | --- | --- | --- | --- | --- | --- |']
+      .concat(all.map(a=>`| ${new Date(a.t).toLocaleString('zh-CN',{hour12:false})} | ${a.level} | ${a.name||''} | ${a.dur}s | ${a.reason==='hangup'?'挂断':'主动'} | ${a.avg?a.avg.toFixed(1):'-'} | ${(a.redlines||[]).join('、')||'—'} |`)).join('\n');
+    const md = `---\ntags: [AI生成, 销售带教, 对练档案]\ncreated: ${new Date().toISOString().slice(0,10)}\n---\n\n# 对练档案汇总\n\n共 ${all.length} 次。平均分 ${all.filter(a=>a.avg).length? (all.filter(a=>a.avg).reduce((s,a)=>s+a.avg,0)/all.filter(a=>a.avg).length).toFixed(2):'—'}。\n\n${rows}\n`;
+    const blob = new Blob([md],{type:'text/markdown;charset=utf-8'});
+    const a2 = document.createElement('a'); a2.href=URL.createObjectURL(blob);
+    a2.download = `对练档案汇总_${new Date().toISOString().slice(0,10)}.md`; a2.click();
+  };
+  $('#clearHist').onclick=()=>{ if(confirm('清空本机所有对练记录？')){ localStorage.removeItem(LS_HIST); m.remove(); } };
+}
+
+/* ============================ 语音 ============================ */
+let recog=null, recRunning=false, recFinal='';
+function initSpeech(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ $('#mic').disabled = true; $('#mic').title='这个浏览器不支持语音识别，请用文字输入（推荐 Edge）'; return; }
+  recog = new SR();
+  recog.lang='zh-CN'; recog.interimResults=true; recog.continuous=false;
+  recog.onresult = e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const r=e.results[i];
+      if(r.isFinal) recFinal += r[0].transcript; else interim += r[0].transcript;
+    }
+    $('#say').value = (recFinal + interim).trim();
+  };
+  recog.onerror = e=>{ if(e.error==='not-allowed') addMsg('alert','麦克风权限被拒绝，请在地址栏允许麦克风，或直接用打字。'); };
+  recog.onend = ()=>{ recRunning=false; $('#mic').classList.remove('rec'); };
+}
+function startRec(){
+  if(!recog || recRunning || !S.running || S.busy) return;
+  recFinal = $('#say').value ? $('#say').value+'，' : '';
+  try{ recog.start(); recRunning=true; $('#mic').classList.add('rec'); }catch(e){}
+}
+function stopRec(){
+  if(recog && recRunning){ try{ recog.stop(); }catch(e){} }
+  $('#mic').classList.remove('rec');
+}
+function speakText(t){
+  if(!$('#ttsOn').checked || !window.speechSynthesis) return;
+  if(t==='[沉默]') return;
+  const u = new SpeechSynthesisUtterance(t.replace(/[\[\]]/g,''));
+  const voices = speechSynthesis.getVoices().filter(v=>/zh|Chinese/i.test(v.lang+v.name));
+  u.voice = voices.find(v=>/Huihui|Xiaoxiao|Yaoyao|female/i.test(v.name)) || voices[0] || null;
+  u.lang='zh-CN'; u.rate=1.05; u.pitch=0.95;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function setMicState(txt){
+  const m = $('#mic');
+  m.title = txt;
+  m.style.opacity = (txt==='就绪') ? '1' : '.6';
+}
+
+/* ============================ 启动 ============================ */
+function showBoot(){ $('#boot').classList.remove('hidden'); }
+function boot(){
+  S.apiKey = SHARED_KEY || localStorage.getItem(LS_KEY) || '';
+  const cfg = JSON.parse(localStorage.getItem(LS_CFG)||'{}');
+  S.demo = !!cfg.demo;
+  S.biz = cfg.biz || 'jingsai';
+  if(SHARED_KEY || S.apiKey || S.demo){ $('#boot').classList.add('hidden'); }
+  $('#netLabel').textContent = SHARED_KEY ? '已就绪' : (S.apiKey ? '已配置 Key' : (S.demo?'演示模式':'未配置'));
+  $('#netDot').className = 'dot ' + (S.apiKey?'on':'off');
+  renderLevels(); loadLevel(); initSpeech();
+  if(window.speechSynthesis) speechSynthesis.onvoiceschanged = ()=>{};
+
+  $('#bootSave').onclick = async ()=>{
+    const k = $('#bootKey').value.trim();
+    if(!k){ alert('请填入 Key，或点「先看演示」'); return; }
+    const btn = $('#bootSave');
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = '正在验证…';
+    const v = await validateKey(k);
+    btn.disabled = false; btn.textContent = old;
+    if(!v.ok){
+      alert('这个 Key 用不了：\n\n' + v.msg + '\n\n请重新复制完整的 Key。');
+      return;
+    }
+    localStorage.setItem(LS_KEY, k); localStorage.setItem(LS_CFG, JSON.stringify({demo:false}));
+    S.apiKey = k; S.demo=false; $('#boot').classList.add('hidden');
+    $('#netLabel').textContent='已配置 Key'; $('#netDot').className='dot on';
+  };
+  $('#bootDemo').onclick = ()=>{
+    localStorage.setItem(LS_CFG, JSON.stringify({demo:true})); S.demo=true;
+    $('#boot').classList.add('hidden');
+    $('#netLabel').textContent='演示模式'; $('#netDot').className='dot off';
+  };
+  $('#btnKey').onclick = ()=>{ if(SHARED_KEY){ alert('本工具已由管理员统一配置，无需自己填 Key。'); return; } showBoot(); };
+  $('#btnCall').onclick = startCall;
+  $('#btnEnd').onclick = ()=>finish('end');
+  $('#send').onclick = sendUtterance;
+  if(window.matchMedia('(max-width:760px)').matches){
+    $('#say').placeholder = '🎙 说话，或打字输入';
+  }
+  // 手机上输入框聚焦时，把对话滚到底，避免被键盘挡住
+  $('#say').addEventListener('focus', ()=>{ setTimeout(()=>{ const l=$('#log'); l.scrollTop = l.scrollHeight; }, 260); });
+  window.addEventListener('resize', ()=>{ if(document.activeElement === $('#say')){ const l=$('#log'); l.scrollTop = l.scrollHeight; } });
+  $('#say').addEventListener('keydown', e=>{
+    if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendUtterance(); }
+  });
+  $('#btnMode').onclick = ()=>{
+    S.mode = S.mode==='drill' ? 'sim' : 'drill';
+    $('#modeLabel').textContent = S.mode==='sim'?'实战模式':'练习模式';
+    $('#modeDot').className = 'dot ' + (S.mode==='sim'?'off':'on');
+    $('#btnMode').textContent = S.mode==='sim'?'切到练习模式':'切到实战模式';
+    renderState();
+  };
+  $('#btnBiao').onclick = ()=>window.open('标尺.html','_blank');
+  $('#btnCfg').onclick = openCfg;
+  $('#btnBiz').onclick = ()=>{
+    S.biz = S.biz === 'jingsai' ? 'keji' : 'jingsai';
+    $('#btnBiz').textContent = '业务：' + BIZ[S.biz].label;
+    const c = JSON.parse(localStorage.getItem(LS_CFG)||'{}'); c.biz = S.biz;
+    localStorage.setItem(LS_CFG, JSON.stringify(c));
+  };
+  $('#btnBiz').textContent = '业务：' + BIZ[S.biz].label;
+  $('#btnHistory').onclick = showHistory;
+  $('#btnSample').onclick = ()=>{
+    const t = $('#say');
+    t.value = SAMPLE[S.level] || SAMPLE.L1;
+    t.focus();
+  };
+  $('#levelSel').onchange = e=>{
+    if(S.running && !confirm('通话中，确定切换关卡？')) { e.target.value = S.level; return; }
+    if(S.running) finish('switch');
+    S.level = e.target.value; renderLevels(); loadLevel();
+  };
+  $('#showState').onchange = renderState;
+  // 麦克风：按住说话
+  const mic = $('#mic');
+  ['mousedown','touchstart'].forEach(ev=>mic.addEventListener(ev, e=>{e.preventDefault(); startRec();}));
+  ['mouseup','mouseleave','touchend'].forEach(ev=>mic.addEventListener(ev, e=>{
+    e.preventDefault(); stopRec();
+    setTimeout(()=>{ if($('#say').value.trim()) sendUtterance(); }, 350);
+  }));
+  // 状态条定期刷新存活类判定
+  setInterval(()=>{ if(S.running) markChecks(''); }, 3000);
+}
+function clamp(v){ return Math.max(0, Math.min(100, Math.round(v))); }
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
